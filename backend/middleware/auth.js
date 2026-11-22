@@ -104,6 +104,9 @@ function requireAuth(req, res, next) {
   if (payload.absExp && Date.now() / 1000 > payload.absExp) {
     return res.status(401).json({ error: 'Session expired', forceLogout: true });
   }
+  // In-memory "seen just now" for Account Logs' online dot. Never a DB write:
+  // this runs on every poll.
+  sessionCache.touch(payload.jti);
 
   req.user = {
     id: payload.sub,

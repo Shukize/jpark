@@ -22,6 +22,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const db = require('../db');
+const changeClock = require('../lib/changeClock');
 const { requireAuth, requireAdmin, verifyTokenIgnoringExpiry } = require('../middleware/auth');
 const sessionCache = require('../lib/sessionCache');
 const { normalizeIp } = require('../lib/ip');
@@ -167,11 +168,15 @@ async function createSession(req, employeeId) {
     `INSERT INTO staff_sessions
        (jti, employee_id, ip, user_agent, device_summary, city, country, country_code,
         expires_at, absolute_expires_at)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8, NOW() + interval '20 minutes',
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,
+             NOW() + interval '${sessionCache.DB_IDLE_HORIZON_MIN} minutes',
              NOW() + interval '${ABSOLUTE_SESSION_DAYS} days')
      RETURNING absolute_expires_at`,
     [jti, employeeId, ip, ua, summary, geo.city, geo.country, geo.countryCode]
   );
+  // The exact 20-minute idle deadline lives in memory from here on; the row's
+  // expires_at carries slack for deferred writes (see lib/sessionCache.js).
+  sessionCache.notePersisted(jti);
 
   return { jti, absExp: Math.floor(new Date(rows[0].absolute_expires_at).getTime() / 1000) };
 }
@@ -279,29 +284,49 @@ router.post('/refresh', async (req, res) => {
   }
 
   try {
-    const { rows } = await db.query(
+    // Remembered until anything is written (lib/changeClock.js): a refresh
+    // every 15 minutes per open console must not wake the database just to
+    // re-read an employee row that hasn't changed. Deactivating someone IS a
+    // write, so it is seen on their very next refresh.
+    const rows = await changeClock.readThrough('auth:employee:' + payload.sub, () => db.query(
       `SELECT id, name, email, username, role, active FROM employees WHERE id = $1`,
       [payload.sub]
-    );
+    ).then((r) => r.rows));
     const emp = rows[0];
     if (!emp || !emp.active) {
       sessionCache.markRevoked(payload.jti);
       return res.status(403).json({ error: 'Account no longer active', forceLogout: true });
     }
 
-    // Enforce the 20-minute idle timeout that expires_at has always encoded but
-    // nothing previously checked: slide the window ONLY if the session is still
-    // live (not revoked) and hasn't already idled out. If the guarded UPDATE
-    // matches no row, the session lapsed — revoke it and force a re-login. An
-    // open staff console polls every few seconds, so it always refreshes well
-    // within 20 min; only a tab left closed/idle past the window is logged out.
-    const { rows: bumped } = await db.query(
-      `UPDATE staff_sessions SET last_seen_at = NOW(), expires_at = NOW() + interval '20 minutes'
-        WHERE jti = $1 AND revoked_at IS NULL AND expires_at > NOW()
-        RETURNING jti`,
-      [payload.jti]
-    );
-    if (!bumped.length) {
+    // Enforce the 20-minute idle timeout: slide the window ONLY if the session
+    // is still live (not revoked) and hasn't already idled out; otherwise
+    // revoke it and force a re-login. An open staff console refreshes every 15
+    // minutes, so only a tab left closed/idle past the window is logged out.
+    //
+    // A session this process already knows is checked IN MEMORY, to the
+    // second, and nothing is written — the last-seen stamp is flushed later,
+    // batched, when the database is awake anyway (lib/sessionCache.js). This
+    // used to be an UPDATE on every refresh, which on its own kept Neon awake
+    // all night for one open console.
+    const known = sessionCache.slideIdle(payload.jti);
+    let lapsed = known === 'expired';
+    if (known === 'unknown') {
+      // First refresh since this process started (deploy/restart): the row is
+      // the only record. Its expires_at carries the flush slack.
+      const { rows: bumped } = await db.query(
+        `UPDATE staff_sessions
+            SET last_seen_at = NOW(),
+                expires_at = NOW() + interval '${sessionCache.DB_IDLE_HORIZON_MIN} minutes'
+          WHERE jti = $1 AND revoked_at IS NULL AND expires_at > NOW()
+          RETURNING jti`,
+        [payload.jti]
+      );
+      lapsed = !bumped.length;
+      if (!lapsed) sessionCache.notePersisted(payload.jti);
+    } else if (!lapsed) {
+      sessionCache.maybeFlush();
+    }
+    if (lapsed) {
       sessionCache.markRevoked(payload.jti);
       db.query(
         `UPDATE staff_sessions SET revoked_at = NOW(), revoked_reason = 'idle_timeout'
@@ -598,13 +623,15 @@ router.get('/staff', requireAuth, async (req, res) => {
     ? 'id, username, name, email, role, phone, shift, status, active, created_at, avatar_updated_at'
     : 'id, username, name, role, active, avatar_updated_at';
   try {
-    const { rows } = await db.query(
+    // Polled with the console; remembered until anything is written
+    // (lib/changeClock.js). Keyed by tier — admins see more columns.
+    const rows = await changeClock.readThrough('auth:staff:' + (admin ? 'admin' : 'staff'), () => db.query(
       `SELECT ${cols}
          FROM employees
         WHERE active = true OR $1 = true
         ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'frontdesk' THEN 1 ELSE 2 END, name`,
       [admin]
-    );
+    ).then((r) => r.rows));
     res.json(rows);
   } catch (e) {
     console.error('[auth] list-staff', e);

@@ -19,6 +19,7 @@
    ============================================================ */
 const express = require('express');
 const db = require('../db');
+const changeClock = require('../lib/changeClock');
 const { requireAuth, verifyToken } = require('../middleware/auth');
 const sessionCache = require('../lib/sessionCache');
 const { makeLimiter } = require('../lib/rateLimit');
@@ -71,11 +72,13 @@ function row2msg(r) {
    the same logic the frontend employee board uses for live status display. */
 router.get('/available-staff', async (_req, res) => {
   try {
-    const { rows } = await db.query(
+    // Only the rows are remembered (lib/changeClock.js); the on-shift test
+    // below still runs against the clock on every request.
+    const rows = await changeClock.readThrough('chat:available-staff', () => db.query(
       `SELECT id, name, status, shift FROM employees
         WHERE role = 'frontdesk' AND active = TRUE
         ORDER BY name`
-    );
+    ).then((r) => r.rows));
 
     // ICT = UTC+7; minutes elapsed since local midnight.
     const ictNow = new Date(Date.now() + 7 * 3600 * 1000);
@@ -254,7 +257,10 @@ const CHAT_LIST_LIMIT = 400;
    each thread (and only that account's badge ticks). */
 router.get('/all', requireAuth, async (_req, res) => {
   try {
-    const { rows } = await db.query(`
+    // One of the staff console's 10s polls — answered from memory while
+    // nothing has been written (lib/changeClock.js), so an idle console no
+    // longer keeps the database awake.
+    const rows = await changeClock.readThrough('chat:all', () => db.query(`
       WITH live AS (
         SELECT guest_id
           FROM chat_messages
@@ -303,7 +309,7 @@ router.get('/all', requireAuth, async (_req, res) => {
       FROM chat_messages cm
       JOIN live ON live.guest_id = cm.guest_id
       ORDER BY cm.guest_id, cm.created_at DESC
-    `);
+    `).then((r) => r.rows));
 
     const convos = rows.map((r) => ({
       id: r.guest_id,
@@ -347,7 +353,10 @@ router.get('/updates', async (req, res) => {
   if (!guestId) return res.status(400).json({ error: 'guestId required' });
   const since = Number(req.query.since) || 0;
   try {
-    const { rows } = await db.query(
+    // The widget asks this every 12s while a guest waits on the front desk.
+    const rows = await changeClock.readThrough(
+      'chat:updates:' + guestId + ':' + since,
+      () => db.query(
       `SELECT COUNT(*)::int AS count,
               COALESCE(MAX(EXTRACT(EPOCH FROM created_at) * 1000), 0) AS last_at,
               COUNT(*) FILTER (
@@ -356,7 +365,7 @@ router.get('/updates', async (req, res) => {
          FROM chat_messages
         WHERE guest_id = $1`,
       [guestId, since]
-    );
+    ).then((x) => x.rows));
     const r = rows[0] || {};
     res.json({
       count: Number(r.count) || 0,
@@ -384,7 +393,7 @@ router.get('/request-summary', async (req, res) => {
 
   if (guestId) {
     try {
-      const { rows } = await db.query(
+      const rows = await changeClock.readThrough('chat:request-summary:guest:' + guestId, () => db.query(
         `SELECT request_kind, request_id,
                 COUNT(*)::int AS count,
                 MAX(created_at) AS last_at,
@@ -410,7 +419,7 @@ router.get('/request-summary', async (req, res) => {
           WHERE guest_id = $1 AND request_kind IS NOT NULL
           GROUP BY request_kind, request_id`,
         [guestId]
-      );
+      ).then((r) => r.rows));
       res.json(rows.map((r) => ({
         requestKind: r.request_kind,
         requestId: Number(r.request_id),
@@ -427,7 +436,7 @@ router.get('/request-summary', async (req, res) => {
 
   return requireAuth(req, res, async () => {
     try {
-      const { rows } = await db.query(
+      const rows = await changeClock.readThrough('chat:request-summary:all', () => db.query(
         `SELECT request_kind, request_id,
                 COUNT(*)::int AS count,
                 MAX(created_at) AS last_at,
@@ -452,7 +461,7 @@ router.get('/request-summary', async (req, res) => {
            FROM chat_messages cm
           WHERE request_kind IS NOT NULL AND created_at > NOW() - INTERVAL '7 days'
           GROUP BY request_kind, request_id`
-      );
+      ).then((r) => r.rows));
       res.json(rows.map((r) => ({
         requestKind: r.request_kind,
         requestId: Number(r.request_id),
@@ -481,7 +490,9 @@ router.get('/', async (req, res) => {
   const reqId = id != null ? parseInt(id, 10) : null;
   const filterByRequest = (kind === 'service' || kind === 'order') && Number.isInteger(reqId);
   try {
-    const { rows } = await db.query(
+    // Polled every 5s while a chat panel is open (guest widget and console).
+    const cacheKey = 'chat:thread:' + guestId + (filterByRequest ? ':' + kind + ':' + reqId : '');
+    const rows = await changeClock.readThrough(cacheKey, () => db.query(
       filterByRequest
         ? `SELECT id, guest_name, room, from_role, from_name, body, lang, escalated,
                   assigned_staff_id, assigned_staff_name, pinned, created_at,
@@ -494,7 +505,7 @@ router.get('/', async (req, res) => {
                   request_kind, request_id, ${IDENTITY_COLS}
              FROM chat_messages WHERE guest_id = $1 ORDER BY created_at ASC, id ASC`,
       filterByRequest ? [guestId, kind, reqId] : [guestId]
-    );
+    ).then((r) => r.rows));
     const messages = rows.map(row2msg);
     const last = rows[rows.length - 1];
     const escalated = rows.some((r) => r.escalated);

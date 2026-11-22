@@ -1,5 +1,6 @@
 const express = require('express');
 const db = require('../db');
+const changeClock = require('../lib/changeClock');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const router = express.Router();
 
@@ -24,23 +25,27 @@ const MESSAGES_LIST_LIMIT = 200;
 // MAX(updated_at) moves on any insert, edit or read-stamp (trg_messages_updated_at)
 // and COUNT(*) moves on delete, so the pair changes on anything this caller
 // could see. Both are aggregates: the whole probe is one short row on the wire.
+//
+// Both reads go through lib/changeClock.js, keyed per user: while nothing has
+// been written anywhere, the poll is answered from memory and never wakes the
+// database.
 async function messagesVersion(userId) {
-  const { rows } = await db.query(
+  const rows = await changeClock.readThrough('messages:version:' + userId, () => db.query(
     `SELECT COALESCE(MAX(updated_at)::text, '') AS m, COUNT(*)::int AS c
        FROM messages WHERE ${VISIBLE_TO_CALLER}`,
     [userId]
-  );
+  ).then((r) => r.rows));
   return rows[0].m + '|' + rows[0].c;
 }
 
 function listMessages(userId) {
-  return db.query(
+  return changeClock.readThrough('messages:list:' + userId, () => db.query(
     `SELECT * FROM messages
       WHERE ${VISIBLE_TO_CALLER}
       ORDER BY created_at DESC
       LIMIT ${MESSAGES_LIST_LIMIT}`,
     [userId]
-  ).then((r) => r.rows);
+  ).then((r) => r.rows));
 }
 
 // GET /api/messages          → plain array (legacy callers, and any client

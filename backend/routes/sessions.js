@@ -15,18 +15,29 @@
    ============================================================ */
 const express = require('express');
 const db = require('../db');
+const changeClock = require('../lib/changeClock');
 const { requireAdmin } = require('../middleware/auth');
 const sessionCache = require('../lib/sessionCache');
 const { normalizeIp } = require('../lib/ip');
 
 const router = express.Router();
 
-// A session counts as "online" if it polled within the last 20 seconds —
-// a bit more than 3x the staff console's 6-second poll interval, so one
-// missed beat doesn't visibly flicker the dot to offline.
-const ONLINE_WINDOW_SQL = "last_seen_at > NOW() - interval '20 seconds' AND revoked_at IS NULL";
+// A session counts as "online" if it made an API call within the last 30
+// seconds — three of the staff console's 10-second polls, so one missed beat
+// doesn't visibly flicker the dot to offline.
+//
+// This is decided from THIS process's memory (lib/sessionCache.js touches a
+// session on every authenticated request), not from staff_sessions: the row
+// is only written back every so often now, so that an open console doesn't
+// keep the database awake (see lib/changeClock.js). It is also more truthful
+// than before — the row's last_seen_at only ever moved on a token refresh,
+// every 15 minutes, so the old 20-second SQL window was almost always false.
+const ONLINE_WINDOW_MS = 30 * 1000;
 
 function rowToJson(r, currentJti) {
+  const memSeen = sessionCache.liveLastSeen(r.jti);
+  const dbSeen = r.last_seen_at ? new Date(r.last_seen_at).getTime() : 0;
+  const seen = Math.max(memSeen, dbSeen);
   return {
     jti: r.jti,
     employeeId: r.employee_id,
@@ -39,11 +50,11 @@ function rowToJson(r, currentJti) {
     country: r.country,
     countryCode: r.country_code,
     createdAt: r.created_at,
-    lastSeenAt: r.last_seen_at,
+    lastSeenAt: seen ? new Date(seen).toISOString() : r.last_seen_at,
     revokedAt: r.revoked_at,
     revokedReason: r.revoked_reason,
     revokedByName: r.revoked_by_name,
-    online: !!r.online,
+    online: !r.revoked_at && !sessionCache.isRevoked(r.jti) && Date.now() - seen < ONLINE_WINDOW_MS,
     isCurrent: r.jti === currentJti,
   };
 }
@@ -62,18 +73,19 @@ const SESSION_PAGE = 400;
 
 router.get('/', requireAdmin, async (req, res) => {
   try {
-    const { rows } = await db.query(
+    // Rows remembered until anything is written (lib/changeClock.js); the
+    // live parts (online, last seen) are filled in per request from memory.
+    const rows = await changeClock.readThrough('sessions:list', () => db.query(
       `SELECT s.jti, s.employee_id, e.name AS employee_name, e.username AS employee_username,
               e.role AS employee_role, s.ip, s.device_summary, s.city, s.country, s.country_code,
               s.created_at, s.last_seen_at, s.revoked_at, s.revoked_reason,
-              rb.name AS revoked_by_name,
-              (${ONLINE_WINDOW_SQL}) AS online
+              rb.name AS revoked_by_name
          FROM staff_sessions s
          JOIN employees e ON e.id = s.employee_id
          LEFT JOIN employees rb ON rb.id = s.revoked_by_id
         ORDER BY (s.revoked_at IS NULL) DESC, s.last_seen_at DESC
         LIMIT ${SESSION_PAGE}`
-    );
+    ).then((r) => r.rows));
     res.json(rows.map((r) => rowToJson(r, req.user.jti)));
   } catch (e) {
     console.error('[sessions] list', e);

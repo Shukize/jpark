@@ -12,6 +12,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const db = require('../db');
+const changeClock = require('../lib/changeClock');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { sendEmail } = require('../mailer');
 const T = require('../lib/emailTemplate');
@@ -1770,11 +1771,21 @@ const LIST_COLUMNS = [
    OR delete — no separate deletion tracking needed. Requests with no ?v (legacy
    callers) still get the plain array. This is the durable follow-on to dropping
    the raw `confirmation` column from the list (2026-07-13 outage fix). */
+/* Both reads below go through lib/changeClock.js: while nothing has been
+   written, the console's poll is answered from memory and the database is not
+   contacted at all — the probe above stopped the poll from MOVING data, this
+   stops it from WAKING the database (which is what Neon actually bills). */
 async function bookingsVersion() {
-  const { rows } = await db.query(
+  const rows = await changeClock.readThrough('guest-bookings:version', () => db.query(
     `SELECT COALESCE(MAX(updated_at)::text, '') AS m, COUNT(*)::int AS c FROM guest_bookings`
-  );
+  ).then((r) => r.rows));
   return rows[0].m + '|' + rows[0].c;
+}
+
+function listBookingRows() {
+  return changeClock.readThrough('guest-bookings:list', () => db.query(
+    `SELECT ${LIST_COLUMNS} FROM guest_bookings ORDER BY created_at DESC`
+  ).then((r) => r.rows));
 }
 
 router.get('/', requireAuth, async (req, res) => {
@@ -1782,14 +1793,10 @@ router.get('/', requireAuth, async (req, res) => {
     if (req.query.v !== undefined) {
       const version = await bookingsVersion();
       if (req.query.v === version) return res.json({ unchanged: true, v: version });
-      const { rows } = await db.query(
-        `SELECT ${LIST_COLUMNS} FROM guest_bookings ORDER BY created_at DESC`
-      );
+      const rows = await listBookingRows();
       return res.json({ v: version, bookings: rows.map(row2js) });
     }
-    const { rows } = await db.query(
-      `SELECT ${LIST_COLUMNS} FROM guest_bookings ORDER BY created_at DESC`
-    );
+    const rows = await listBookingRows();
     res.json(rows.map(row2js));
   } catch (e) {
     console.error('[guest-bookings] list', e);

@@ -16,6 +16,7 @@
    ============================================================ */
 const express = require('express');
 const db = require('../db');
+const changeClock = require('../lib/changeClock');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { verifyGuest } = require('../lib/guestLookup');
 const { buildStaffPatch } = require('../lib/requestPatch');
@@ -82,13 +83,15 @@ router.get('/', async (req, res) => {
         // — an unbounded SELECT on a poll loop is what exhausted the Neon
         // transfer cap on 2026-07-13. Anything still open is always returned
         // no matter how old it is; finished work ages off the live board.
-        const { rows } = await db.query(
+        // Answered from memory while nothing has been written (see
+        // lib/changeClock.js) — this is one of the console's 10s polls.
+        const rows = await changeClock.readThrough('service-requests:all', () => db.query(
           `SELECT * FROM service_requests
             WHERE status IN ('pending', 'progress', 'in_progress')
                OR created_at > NOW() - INTERVAL '7 days'
             ORDER BY created_at DESC
             LIMIT 300`
-        );
+        ).then((r) => r.rows));
         res.json(rows.map(row2js));
       } catch (err) {
         console.error('[service-requests] list', err);
@@ -97,10 +100,11 @@ router.get('/', async (req, res) => {
     });
   }
   try {
-    const { rows } = await db.query(
+    // The guest portal's tracker polls this every 8s while it is on screen.
+    const rows = await changeClock.readThrough('service-requests:guest:' + guestId, () => db.query(
       'SELECT * FROM service_requests WHERE guest_id = $1 ORDER BY created_at DESC',
       [guestId]
-    );
+    ).then((r) => r.rows));
     res.json(rows.map(row2js));
   } catch (err) {
     console.error('[service-requests] guest list', err);

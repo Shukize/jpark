@@ -32,6 +32,7 @@ const db                    = require('./db');
 const payments              = require('./lib/payments');
 const paymentReconciler     = require('./paymentReconciler');
 const sessionCache          = require('./lib/sessionCache');
+const changeClock           = require('./lib/changeClock');
 const authRouter            = require('./routes/auth');
 const sessionsRouter        = require('./routes/sessions');
 const messagesRouter        = require('./routes/messages');
@@ -103,7 +104,12 @@ const bodyPayments = express.json({
 // when running locally.
 const BUILD_COMMIT = (process.env.RENDER_GIT_COMMIT || 'dev').slice(0, 7);
 
-app.get('/health', (_req, res) => res.json({ status: 'ok', commit: BUILD_COMMIT }));
+// `cache` shows the change clock at work (lib/changeClock.js): `hits` are
+// polls answered without waking the database. Counts only — nothing private.
+app.get('/health', (_req, res) => {
+  const c = changeClock.snapshot();
+  res.json({ status: 'ok', commit: BUILD_COMMIT, cache: { hits: c.hits, misses: c.misses, warmingUp: c.warmingUp } });
+});
 
 // Deliberately separate from /health: Render's own deploy health check hits
 // /health, and it must never fail on a transient DB hiccup mid-deploy. This
@@ -190,3 +196,20 @@ migrate()
     paymentReconciler.start();
   }))
   .catch((err) => { console.error('[migrate] failed:', err); process.exit(1); });
+
+/* Render stops the old instance with SIGTERM on every deploy. Session
+   last-seen stamps are written back lazily (lib/sessionCache.js), so save the
+   pending ones first — bounded, because the database may be asleep and Render
+   only waits so long. */
+let shuttingDown = false;
+function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[shutdown] ${signal} — saving session activity`);
+  const timeout = new Promise((r) => setTimeout(r, 8000));
+  Promise.race([sessionCache.maybeFlush({ force: true }), timeout])
+    .catch(() => {})
+    .then(() => process.exit(0));
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

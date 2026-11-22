@@ -1,4 +1,5 @@
 const { Pool } = require('pg');
+const changeClock = require('./lib/changeClock');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -17,5 +18,13 @@ const pool = new Pool({
   // over instead of the guest and front desk both just staring at nothing.
   connectionTimeoutMillis: 10000,
 });
+
+// Every physical connection reports its statements to the change clock, so
+// polls can be answered from memory while nothing has been written — the
+// database then gets to sleep instead of being woken every few seconds by a
+// console that is only asking "anything new?". See lib/changeClock.js.
+// 'connect' fires before a new client is handed to anyone, so this covers
+// pool.query() and pool.connect() transactions alike.
+pool.on('connect', (client) => changeClock.instrument(client));
 
 module.exports = pool;

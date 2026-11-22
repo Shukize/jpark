@@ -13,6 +13,7 @@
    ============================================================ */
 const express = require('express');
 const db = require('../db');
+const changeClock = require('../lib/changeClock');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { verifyGuest } = require('../lib/guestLookup');
 const { buildStaffPatch } = require('../lib/requestPatch');
@@ -70,13 +71,15 @@ router.get('/', async (req, res) => {
       try {
         // Bounded for the same reason as the service-requests board it shares:
         // polled every 10s per open console. Open orders never age off.
-        const { rows } = await db.query(
+        // Answered from memory while nothing has been written (see
+        // lib/changeClock.js) — this is one of the console's 10s polls.
+        const rows = await changeClock.readThrough('orders:all', () => db.query(
           `SELECT * FROM orders
             WHERE status IN ('pending', 'progress', 'in_progress', 'preparing')
                OR created_at > NOW() - INTERVAL '7 days'
             ORDER BY created_at DESC
             LIMIT 300`
-        );
+        ).then((r) => r.rows));
         res.json(rows.map(row2js));
       } catch (e) {
         console.error('[orders] list', e);
@@ -85,10 +88,11 @@ router.get('/', async (req, res) => {
     });
   }
   try {
-    const { rows } = await db.query(
+    // Polled by the guest portal's tracker every 8s while it is on screen.
+    const rows = await changeClock.readThrough('orders:guest:' + guestId, () => db.query(
       'SELECT * FROM orders WHERE guest_id = $1 ORDER BY created_at DESC',
       [guestId]
-    );
+    ).then((r) => r.rows));
     res.json(rows.map(row2js));
   } catch (e) {
     console.error('[orders] list', e);
