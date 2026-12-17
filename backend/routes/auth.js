@@ -9,14 +9,24 @@
 
    Session model: a login creates one staff_sessions row (jti) capturing
    IP/device/geo, and mints a SHORT-lived access token (15 min) carrying
-   that `jti` plus `absExp` (the session's 7-day absolute cap). The client
-   silently calls POST /refresh well before the access token expires (see
-   assets/js/api.js) to mint a fresh one for the SAME session — this is
-   what replaced the old 12-hour token + broken client-side "recovery"
-   that used to silently freeze the whole staff console once expired.
+   that `jti` plus `absExp`. The client silently calls POST /refresh when the
+   access token has expired (see assets/js/api.js) to mint a fresh one for the
+   SAME session — this is what replaced the old 12-hour token + broken
+   client-side "recovery" that used to silently freeze the whole staff
+   console once expired.
+
+   A session stays signed in until someone signs it out (2026-12-18, at the
+   hotel's request): there is NO idle timeout. The front desk works in other
+   browser tabs for long stretches and was being logged out of the console
+   behind them, missing guest notifications. `absExp` now SLIDES — every
+   refresh pushes it SESSION_DAYS ahead — so it only ends a session on a
+   device nobody has opened for SESSION_DAYS. Signing out, an admin's
+   "Sign out" in Account Logs, an IP ban, or deactivating the account still
+   end a session at once.
    Concurrency is capped at MAX_SESSIONS_PER_EMPLOYEE (20) active sessions
-   per employee (oldest evicted on the next login); see lib/sessionCache.js
-   for revocation/ban state. The property may hold up to MAX_STAFF_ACCOUNTS
+   per employee — the least recently USED is evicted on the next login, so a
+   PC that has been on all month is never the one pushed out; see
+   lib/sessionCache.js for revocation/ban state. The property may hold up to MAX_STAFF_ACCOUNTS
    (100) staff accounts.
    ============================================================ */
 const express = require('express');
@@ -38,7 +48,9 @@ try { bcrypt = require('bcrypt'); } catch (_) { bcrypt = null; }
 const router = express.Router();
 const SECRET = process.env.AUTH_TOKEN_SECRET || 'jpark-demo-shared-secret';
 const TTL = 15 * 60; // 15-minute access token — silently refreshed, see POST /refresh
-const ABSOLUTE_SESSION_DAYS = 7;
+// A device that hasn't opened the console for this long is signed out. Slides
+// forward on every refresh, so a PC in daily use never reaches it.
+const SESSION_DAYS = sessionCache.SESSION_DAYS;
 // How many devices may stay signed in on ONE staff account at once. Shared
 // department accounts (front desk, housekeeping) are signed in on every phone
 // and terminal on the floor, so this is a working-crew size, not a personal
@@ -140,12 +152,21 @@ async function createSession(req, employeeId) {
   const ua = req.get('user-agent') || '';
   const { summary } = parseUserAgent(ua);
 
-  const { rows: active } = await db.query(
-    `SELECT jti FROM staff_sessions WHERE employee_id = $1 AND revoked_at IS NULL
-      ORDER BY created_at ASC`,
+  const { rows: activeRows } = await db.query(
+    `SELECT jti, last_seen_at FROM staff_sessions WHERE employee_id = $1 AND revoked_at IS NULL`,
     [employeeId]
   );
-  // Evict however many oldest sessions it takes to leave room for this one.
+  // Least recently USED first. Sessions no longer idle out, so a browser whose
+  // data was cleared leaves a row behind that nobody will ever use again; those
+  // must go before a PC that has simply been signed in for a long time (which
+  // is what ordering by created_at used to evict). The row's last_seen_at can
+  // lag (it is written lazily), so this process's own record wins when newer.
+  const seenAt = (r) => Math.max(
+    sessionCache.liveLastSeen(r.jti),
+    r.last_seen_at ? new Date(r.last_seen_at).getTime() : 0
+  );
+  const active = activeRows.slice().sort((a, b) => seenAt(a) - seenAt(b));
+  // Evict however many least-recently-used sessions it takes to leave room.
   // (Evicting exactly one was enough while the cap could only ever be exceeded
   // by a single login; it is not once the cap is configurable, since lowering
   // MAX_SESSIONS_PER_EMPLOYEE would otherwise leave every account permanently
@@ -169,13 +190,11 @@ async function createSession(req, employeeId) {
        (jti, employee_id, ip, user_agent, device_summary, city, country, country_code,
         expires_at, absolute_expires_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,
-             NOW() + interval '${sessionCache.DB_IDLE_HORIZON_MIN} minutes',
-             NOW() + interval '${ABSOLUTE_SESSION_DAYS} days')
+             NOW() + interval '${SESSION_DAYS} days',
+             NOW() + interval '${SESSION_DAYS} days')
      RETURNING absolute_expires_at`,
     [jti, employeeId, ip, ua, summary, geo.city, geo.country, geo.countryCode]
   );
-  // The exact 20-minute idle deadline lives in memory from here on; the row's
-  // expires_at carries slack for deferred writes (see lib/sessionCache.js).
   sessionCache.notePersisted(jti);
 
   return { jti, absExp: Math.floor(new Date(rows[0].absolute_expires_at).getTime() / 1000) };
@@ -298,50 +317,68 @@ router.post('/refresh', async (req, res) => {
       return res.status(403).json({ error: 'Account no longer active', forceLogout: true });
     }
 
-    // Enforce the 20-minute idle timeout: slide the window ONLY if the session
-    // is still live (not revoked) and hasn't already idled out; otherwise
-    // revoke it and force a re-login. An open staff console refreshes every 15
-    // minutes, so only a tab left closed/idle past the window is logged out.
-    //
-    // A session this process already knows is checked IN MEMORY, to the
-    // second, and nothing is written — the last-seen stamp is flushed later,
-    // batched, when the database is awake anyway (lib/sessionCache.js). This
-    // used to be an UPDATE on every refresh, which on its own kept Neon awake
-    // all night for one open console.
-    const known = sessionCache.slideIdle(payload.jti);
-    let lapsed = known === 'expired';
-    if (known === 'unknown') {
-      // First refresh since this process started (deploy/restart): the row is
-      // the only record. Its expires_at carries the flush slack.
-      const { rows: bumped } = await db.query(
+    // No idle timeout (see the header): a session that is not revoked simply
+    // continues. A session this process already knows needs no database at
+    // all — its last-seen stamp is flushed later, batched, when the database
+    // is awake anyway (lib/sessionCache.js), so a console refreshing every 15
+    // minutes all night doesn't keep Neon awake.
+    if (sessionCache.noteRefresh(payload.jti) === 'unknown') {
+      // First refresh since this process started (deploy/restart), or one
+      // from a session another instance created: the row is the only record
+      // of whether it still exists and hasn't been signed out.
+      const { rows: found } = await db.query(
         `UPDATE staff_sessions
             SET last_seen_at = NOW(),
-                expires_at = NOW() + interval '${sessionCache.DB_IDLE_HORIZON_MIN} minutes'
-          WHERE jti = $1 AND revoked_at IS NULL AND expires_at > NOW()
+                expires_at = NOW() + interval '${SESSION_DAYS} days',
+                absolute_expires_at = NOW() + interval '${SESSION_DAYS} days'
+          WHERE jti = $1 AND revoked_at IS NULL
           RETURNING jti`,
         [payload.jti]
       );
-      lapsed = !bumped.length;
-      if (!lapsed) sessionCache.notePersisted(payload.jti);
-    } else if (!lapsed) {
+      if (!found.length) {
+        sessionCache.markRevoked(payload.jti);
+        return res.status(403).json({ error: 'Session ended', forceLogout: true });
+      }
+      sessionCache.notePersisted(payload.jti);
+    } else {
       sessionCache.maybeFlush();
     }
-    if (lapsed) {
-      sessionCache.markRevoked(payload.jti);
-      db.query(
-        `UPDATE staff_sessions SET revoked_at = NOW(), revoked_reason = 'idle_timeout'
-          WHERE jti = $1 AND revoked_at IS NULL`,
-        [payload.jti]
-      ).catch((e) => console.error('[auth] refresh idle-timeout revoke', e));
-      return res.status(403).json({ error: 'Session timed out', forceLogout: true });
-    }
 
-    const token2 = mintToken(emp, { jti: payload.jti, absExp: payload.absExp });
+    // The cap slides: only a device unopened for SESSION_DAYS ever reaches it.
+    const absExp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 86400;
+    const token2 = mintToken(emp, { jti: payload.jti, absExp });
     res.json({ token: token2 });
   } catch (e) {
     console.error('[auth] refresh', e);
     res.status(500).json({ error: 'Server error' });
   }
+});
+
+/* ---- POST /api/auth/logout ----
+   Ends THIS device's session on the server. Sessions no longer idle out, so
+   "Sign out" has to mean it: before this, the button only forgot the token
+   in the browser and the session stayed open (and counted toward the
+   per-account device cap) until it expired. An expired access token is
+   accepted here — signing out must work after a long break too — but the
+   signature must be real. Always answers ok: the browser forgets the token
+   whatever happens, and there is nothing useful to tell it on failure. */
+router.post('/logout', async (req, res) => {
+  const header = req.get('authorization') || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7).trim() : null;
+  const payload = verifyTokenIgnoringExpiry(token);
+  if (payload && payload.jti && !sessionCache.isRevoked(payload.jti)) {
+    sessionCache.markRevoked(payload.jti);
+    try {
+      await db.query(
+        `UPDATE staff_sessions SET revoked_at = NOW(), revoked_reason = 'logout'
+          WHERE jti = $1 AND revoked_at IS NULL`,
+        [payload.jti]
+      );
+    } catch (e) {
+      console.error('[auth] logout', e);
+    }
+  }
+  res.json({ ok: true });
 });
 
 /* ---- POST /api/auth/guest-login ---- */

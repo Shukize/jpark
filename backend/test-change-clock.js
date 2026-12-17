@@ -177,20 +177,18 @@ async function test(name, fn) {
   console.log('sessionCache liveness');
   const sessionCache = require('./lib/sessionCache');
 
-  await test('unknown session goes to the database; a known one is slid in memory', () => {
-    assert.strictEqual(sessionCache.slideIdle('never-seen'), 'unknown');
+  await test('unknown session goes to the database; a known one is stamped in memory', () => {
+    assert.strictEqual(sessionCache.noteRefresh('never-seen'), 'unknown');
     sessionCache.notePersisted('s1');
-    assert.strictEqual(sessionCache.slideIdle('s1'), 'ok');
+    assert.strictEqual(sessionCache.noteRefresh('s1'), 'ok');
   });
 
-  await test('a known session past its idle deadline is refused, not re-admitted', () => {
+  await test('no idle timeout: a session untouched for hours still refreshes', () => {
     sessionCache.notePersisted('s2');
     const realNow = Date.now;
     try {
-      Date.now = () => realNow() + (sessionCache.IDLE_MIN * 60 + 1) * 1000;
-      assert.strictEqual(sessionCache.slideIdle('s2'), 'expired');
-      // ...and forgotten, so a later call can't quietly fall back to the
-      // database's slack window — the route revokes it on 'expired'.
+      Date.now = () => realNow() + 6 * 3600 * 1000; // a whole shift in another tab
+      assert.strictEqual(sessionCache.noteRefresh('s2'), 'ok');
     } finally {
       Date.now = realNow;
     }
@@ -200,19 +198,19 @@ async function test(name, fn) {
     sessionCache.notePersisted('s3');
     sessionCache.touch('s3');
     sessionCache.markRevoked('s3');
-    assert.strictEqual(sessionCache.slideIdle('s3'), 'unknown');
+    assert.strictEqual(sessionCache.noteRefresh('s3'), 'unknown');
     assert.strictEqual(sessionCache.lastActivityAt('s3'), 0);
     assert.ok(sessionCache.isRevoked('s3'));
   });
 
-  await test('the database slack covers a full persist interval', () => {
-    assert.ok(sessionCache.DB_IDLE_HORIZON_MIN >= sessionCache.IDLE_MIN + 15);
+  await test('an unused device is still signed out eventually', () => {
+    assert.ok(sessionCache.SESSION_DAYS >= 7 && sessionCache.SESSION_DAYS <= 365, String(sessionCache.SESSION_DAYS));
   });
 
   await test('flush does nothing while the database is cold and nothing is overdue', async () => {
     clock._reset({ warmup: false }); // lastQueryAt = 0 → cold
     sessionCache.notePersisted('s4');
-    sessionCache.slideIdle('s4');     // dirty, but persisted just now
+    sessionCache.noteRefresh('s4');   // dirty, but persisted just now
     assert.strictEqual(await sessionCache.maybeFlush(), 0);
   });
 

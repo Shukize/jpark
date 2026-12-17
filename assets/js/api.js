@@ -60,18 +60,25 @@
       method: "POST",
       headers: authHeaders(),
     })
-      .then((res) => (res.ok ? res.json() : Promise.reject(res)))
-      .then((data) => {
-        if (data && data.token) AT.setToken(data.token);
-        return true;
-      })
-      .catch(() => {
-        // Refresh was denied (revoked/banned/absolute-expiry) or the
-        // network failed outright — either way, stop retrying silently
-        // and send the user back to a real login screen.
-        window.dispatchEvent(new CustomEvent("jpark:force-logout"));
+      .then(async (res) => {
+        if (res.ok) {
+          let data = null;
+          try { data = await res.json(); } catch (_) {}
+          if (data && data.token) { AT.setToken(data.token); return true; }
+          return false;
+        }
+        // Only the server refusing THIS session is final: signed out,
+        // revoked by an admin, IP banned, account deactivated, or a token it
+        // never issued. Then send the user back to a real login screen.
+        if (res.status === 401 || res.status === 403) {
+          window.dispatchEvent(new CustomEvent("jpark:force-logout"));
+        }
+        // Anything else (429, 5xx while the database wakes, a deploy in
+        // progress) is temporary: keep the session and try again on the next
+        // poll. This used to log the front desk out on any hiccup.
         return false;
       })
+      .catch(() => false) // network down / timed out — temporary, same as above
       .finally(() => { refreshPromise = null; });
     return refreshPromise;
   }

@@ -287,8 +287,11 @@
   function completeLogin(userObj) {
     setSession(userObj);
     // If the token was already stored by the server-login path, use it.
-    // Otherwise mint a client-side token (offline / legacy / expired flow).
-    if (J.authToken && !J.authToken.isValid()) {
+    // Otherwise mint a client-side token (offline / legacy flow). Never mint
+    // over a token the server issued, even an expired one: api.js renews that
+    // with the server, and a self-signed token is refused by the server (see
+    // the boot code at the bottom of this file for the bug that caused).
+    if (J.authToken && !J.authToken.get()) {
       Promise.resolve(J.authToken.mint(userObj)).catch(function () {}).then(showDash);
     } else {
       showDash();
@@ -318,15 +321,28 @@
   function startApiPolling() {
     stopApiPolling();
     _pollAll();
-    // Poll on an interval, but SKIP ticks while the tab is hidden. A front-desk
-    // browser is routinely left open (and backgrounded behind the PMS) for whole
-    // shifts, and every tick fans out to several full-list endpoints. Polling a
-    // hidden tab spends database network transfer no one is looking at — that,
-    // multiplied across every open tab 24/7, is what ran the Neon free-tier
-    // transfer cap up until the whole API went down (2026-07-13). We refresh
-    // immediately on visibilitychange below, so returning to the tab is instant.
+    // Keep polling while the tab is in the BACKGROUND, at a third of the rate
+    // (every 30s). The front desk works in other tabs for long stretches, and
+    // the console has to keep raising its desktop notification and chime for
+    // a new request or chat while they do (notify() switches to the OS
+    // notification when the tab is hidden) — the hotel reported missing them.
+    //
+    // This used to skip hidden ticks entirely, to save the database: on
+    // 2026-07-13 unbounded list polls from backgrounded tabs ran Neon's
+    // transfer cap out. That is no longer the cost it was: every polled
+    // endpoint is bounded and conditional, and since 2026-11-22 the server
+    // answers a poll from memory when nothing has changed
+    // (backend/lib/changeClock.js), so a background tab neither moves data
+    // nor wakes the database. Browsers may slow hidden timers further (Chrome:
+    // about once a minute after 5 minutes hidden) — still in time for a guest.
+    let hiddenTicks = 0;
     _pollTimer = setInterval(function () {
-      if (document.visibilityState === "hidden") return;
+      if (document.visibilityState === "hidden") {
+        hiddenTicks += 1;
+        if (hiddenTicks % 3 !== 0) return;
+      } else {
+        hiddenTicks = 0;
+      }
       _pollAll();
     }, 10000);
     // Waiting times tick on their own clock, not the poll's: a card that has
@@ -723,6 +739,24 @@
   // own click handler. This is the fix for the old bug where an expired
   // session just silently stopped syncing forever: now it drops the user
   // back to a real login screen instead.
+  // The "Sign out" button: end this device's session on the server too.
+  // Sessions no longer time out on their own (see backend/routes/auth.js), so
+  // forgetting the token locally is not enough. Fire-and-forget — the console
+  // signs out at once whether or not the server is reachable.
+  function signOut() {
+    const token = J.authToken && J.authToken.get();
+    if (token && J.config && J.config.apiBase) {
+      try {
+        fetch(J.config.apiBase + "/api/auth/logout", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + token },
+          keepalive: true,
+        }).catch(function () {});
+      } catch (_) {}
+    }
+    forceLogout();
+  }
+
   function forceLogout() {
     stopApiPolling();
     setSession(null);
@@ -9020,7 +9054,7 @@
     document.querySelectorAll(".nav-item").forEach((b) =>
       b.addEventListener("click", () => selectPanel(b.dataset.panel)));
 
-    document.getElementById("dsSignout").addEventListener("click", forceLogout);
+    document.getElementById("dsSignout").addEventListener("click", signOut);
     // CustomEvent indirection (rather than api.js calling forceLogout()
     // directly) keeps api.js — a generic client also used by
     // employee-card.js — decoupled from staff.js's internals.
@@ -9252,8 +9286,14 @@
     // boot
     session = validSession(getSession());
     if (session) {
-      // Restore (or re-mint) the bearer token for an already-signed-in session.
-      if (J.authToken && !J.authToken.isValid()) Promise.resolve(J.authToken.mint(session)).catch(function () {}).then(showDash);
+      // Restore the bearer token for an already-signed-in session. An EXPIRED
+      // server token is kept as it is: api.js renews it with the server on the
+      // first call (POST /api/auth/refresh). This used to re-mint a
+      // client-signed token whenever the stored one had expired — i.e. on any
+      // reload or reopen more than 15 minutes after the last poll — which the
+      // server refuses, so the next call logged the front desk out. Minting is
+      // only for a session with no token at all (the offline/demo console).
+      if (J.authToken && !J.authToken.get()) Promise.resolve(J.authToken.mint(session)).catch(function () {}).then(showDash);
       else showDash();
     } else showLogin();
   });
