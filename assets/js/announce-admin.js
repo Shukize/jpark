@@ -29,6 +29,8 @@
       popup: "Open as a pop-up when a visitor arrives (recommended)",
       preview: "👁 Preview", publish: "Publish to website", save: "Save changes", publishing: "Publishing…", cancel: "Cancel",
       listTitle: "Your announcements", empty: "No announcements yet.",
+      retrans: "Also update the other languages to match my changes (machine translation). Untick to keep their current wording.",
+      trKeep: "Could not translate just now, so nothing was changed. Try again, or untick “update the other languages”.",
       live: "Showing now", scheduled: "Not started yet", ended: "Ended", hidden: "Hidden",
       edit: "Edit", hide: "Hide", unhide: "Show again", del: "Delete",
       delConfirm: "Delete this announcement and its photos? This cannot be undone.",
@@ -54,6 +56,8 @@
       popup: "ให้เด้งขึ้นมาเมื่อลูกค้าเข้าเว็บ (แนะนำ)",
       preview: "👁 ดูตัวอย่าง", publish: "เผยแพร่ขึ้นเว็บไซต์", save: "บันทึกการแก้ไข", publishing: "กำลังเผยแพร่…", cancel: "ยกเลิก",
       listTitle: "ประกาศทั้งหมด", empty: "ยังไม่มีประกาศ",
+      retrans: "อัปเดตภาษาอื่นให้ตรงกับที่แก้ (แปลอัตโนมัติ) เอาติ๊กออกถ้าต้องการเก็บข้อความภาษาอื่นไว้ตามเดิม",
+      trKeep: "ตอนนี้แปลภาษาไม่ได้ จึงยังไม่มีอะไรเปลี่ยน ลองใหม่อีกครั้ง หรือเอาติ๊ก “อัปเดตภาษาอื่น” ออก",
       live: "กำลังแสดง", scheduled: "ยังไม่ถึงวันแสดง", ended: "หมดเวลาแล้ว", hidden: "ซ่อนอยู่",
       edit: "แก้ไข", hide: "ซ่อน", unhide: "แสดงอีกครั้ง", del: "ลบ",
       delConfirm: "ลบประกาศนี้พร้อมรูปภาพหรือไม่ ลบแล้วกู้คืนไม่ได้",
@@ -79,6 +83,8 @@
       popup: "お客様がサイトを開いたときにポップアップ表示する（推奨）",
       preview: "👁 プレビュー", publish: "サイトに公開", save: "変更を保存", publishing: "公開中…", cancel: "キャンセル",
       listTitle: "お知らせ一覧", empty: "お知らせはまだありません。",
+      retrans: "他の言語も変更に合わせて更新する（自動翻訳）。今の文面を残す場合はチェックを外してください。",
+      trKeep: "今は翻訳できないため、何も変更していません。もう一度試すか、「他の言語も更新」のチェックを外してください。",
       live: "表示中", scheduled: "開始前", ended: "終了", hidden: "非表示",
       edit: "編集", hide: "非表示", unhide: "再表示", del: "削除",
       delConfirm: "このお知らせと写真を削除しますか？元に戻せません。",
@@ -104,6 +110,8 @@
       popup: "客人打开网站时弹出显示（推荐）",
       preview: "👁 预览", publish: "发布到网站", save: "保存修改", publishing: "正在发布…", cancel: "取消",
       listTitle: "全部公告", empty: "还没有公告。",
+      retrans: "其他语言也按修改内容更新（机器翻译）。如需保留现有文字，请取消勾选。",
+      trKeep: "暂时无法翻译，因此未做任何更改。请重试，或取消勾选“更新其他语言”。",
       live: "显示中", scheduled: "未开始", ended: "已结束", hidden: "已隐藏",
       edit: "编辑", hide: "隐藏", unhide: "重新显示", del: "删除",
       delConfirm: "确定删除此公告及照片吗？删除后无法恢复。",
@@ -129,6 +137,8 @@
       popup: "客人開啟網站時彈出顯示（建議）",
       preview: "👁 預覽", publish: "發布到網站", save: "儲存修改", publishing: "發布中…", cancel: "取消",
       listTitle: "全部公告", empty: "還沒有公告。",
+      retrans: "其他語言也依修改內容更新（機器翻譯）。如需保留現有文字，請取消勾選。",
+      trKeep: "暫時無法翻譯，因此未做任何變更。請重試，或取消勾選「更新其他語言」。",
       live: "顯示中", scheduled: "尚未開始", ended: "已結束", hidden: "已隱藏",
       edit: "編輯", hide: "隱藏", unhide: "重新顯示", del: "刪除",
       delConfirm: "確定刪除此公告及照片嗎？刪除後無法復原。",
@@ -190,6 +200,8 @@
     return {
       id: null, title: "", body: "", source: null, same: false, sameTouched: false,
       others: {},          // lang -> {title, body}
+      touched: [],         // languages corrected by hand in this sitting
+      retranslate: true,   // after a text change, rewrite the others to match
       auto: [],            // languages whose text is a machine translation
       original: null,      // source text as loaded, to know if translations are stale
       images: [],          // [{id}] or [{data}]
@@ -209,7 +221,17 @@
   function looksMultilingual(text) {
     return /[\u0e00-\u0e7f]{8}/.test(text) && /[\u3040-\u30ff\u4e00-\u9fff]{4}/.test(text);
   }
-  function sourceOf(f) { return f.source || detect(f.title + "\n" + f.body); }
+  // The stored language, unless the text has been rewritten in another one
+  // (nothing left of its script).
+  function sourceOf(f) {
+    const text = f.title + "\n" + f.body;
+    const script = { th: /[\u0e00-\u0e7f]/, ja: /[\u3040-\u30ff\u4e00-\u9fff]/, en: /[A-Za-z]/,
+      "zh-Hans": /[\u4e00-\u9fff]/, "zh-Hant": /[\u4e00-\u9fff]/ }[f.source];
+    return script && (script.test(text) || !text.trim()) ? f.source : detect(text);
+  }
+  function textChanged(f) {
+    return !f.original || f.original.title !== f.title.trim() || f.original.body !== f.body.trim();
+  }
 
   /* ---------------- photos ---------------- */
 
@@ -295,14 +317,17 @@
     const texts = {};
     const auto = [];
     let failed = false;
+    let lost = false;     // wording that would be replaced, but could not be
     if (title || body) texts[source] = { title, body };
     if (!f.same && (title || body)) {
-      const changed = !f.original || f.original.title !== title || f.original.body !== body;
+      const changed = textChanged(f);
       for (const lang of LANGS) {
         if (lang === source) continue;
         const have = f.others[lang] || {};
         const typed = (have.title || "").trim() || (have.body || "").trim();
-        const stale = f.auto.includes(lang) && changed;
+        // A machine translation of the old text is always redone. Other
+        // wording is redone too unless they unticked the box or just fixed it.
+        const stale = changed && !f.touched.includes(lang) && (f.auto.includes(lang) || (!!f.id && f.retranslate));
         if (typed && !stale) {
           texts[lang] = { title: (have.title || "").trim(), body: (have.body || "").trim() };
           if (f.auto.includes(lang)) auto.push(lang);
@@ -311,13 +336,14 @@
         if (!translateMissing) continue;
         const t = await translate(title, lang);
         const b = await translate(body, lang);
-        if (t == null || b == null) { failed = true; continue; }
+        if (t == null || b == null) { failed = true; if (typed) lost = true; continue; }
         texts[lang] = { title: t, body: b };
         auto.push(lang);
       }
     }
     return {
       failed,
+      lost,
       payload: {
         texts, auto, source, same: f.same,
         images: f.images,
@@ -353,7 +379,8 @@
       toast(s("badDate"), "error"); return;
     }
     busy = true; paintButtons();
-    const { payload, failed } = await build(true);
+    const { payload, failed, lost } = await build(true);
+    if (lost) { busy = false; paintButtons(); toast(s("trKeep"), "error"); return; }
     const res = f.id
       ? await J.api.put("/api/announcements/" + encodeURIComponent(f.id), payload)
       : await J.api.post("/api/announcements", payload);
@@ -490,6 +517,7 @@
         const set = (k, val) => {
           form.others[l] = Object.assign({ title: "", body: "" }, form.others[l], { [k]: val });
           form.auto = form.auto.filter((x) => x !== l); // hand-corrected: keep it
+          if (!form.touched.includes(l)) form.touched.push(l);
         };
         const name = (J.i18n.LANG_NAMES && J.i18n.LANG_NAMES[l]) || l;
         const see = button(s("preview"), "btn btn-ghost dark", () => preview(l));
@@ -508,8 +536,14 @@
     const card = root.querySelector(".ann-form");
     card.textContent = "";
     const othersHolder = el("div");
-    const sameRow = check(s("same"), form.same, (v) => { form.same = v; form.sameTouched = true; paintOthers(othersHolder); });
+    const sameRow = check(s("same"), form.same, (v) => { form.same = v; form.sameTouched = true; paintOthers(othersHolder); showRetrans(); });
+    const retransRow = check(s("retrans"), form.retranslate, (v) => { form.retranslate = v; });
+    const showRetrans = () => {
+      const kept = Object.keys(form.others).some((l) => l !== sourceOf(form) && !form.auto.includes(l));
+      retransRow.style.display = form.id && !form.same && kept && textChanged(form) ? "" : "none";
+    };
     const typed = () => {
+      showRetrans();
       if (form.sameTouched) return;
       const multi = looksMultilingual(form.title + "\n" + form.body);
       if (multi !== form.same) {
@@ -535,7 +569,7 @@
       el("p", { className: "ann-step", textContent: s("s1") }),
       field(s("fTitle"), input("text", form.title, (v) => { form.title = v; typed(); }, { placeholder: s("phTitle"), maxLength: 200 })),
       field(s("fBody"), area(form.body, (v) => { form.body = v; typed(); }, { placeholder: s("phBody"), maxLength: 6000 })),
-      sameRow, othersHolder,
+      sameRow, retransRow, othersHolder,
       el("p", { className: "ann-step", textContent: s("s2") }), drop,
       el("p", { className: "ann-step", textContent: s("s3") }),
       el("div", { className: "ann-dates" }, [
@@ -551,6 +585,7 @@
       ])
     );
     paintOthers(othersHolder);
+    showRetrans();
     paintThumbs();
     paintButtons();
   }

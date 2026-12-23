@@ -142,7 +142,7 @@ window.JPARK_HELP = (function () {
           { t: "Add photos", d: "Click 📷 Add photos and choose up to 6 pictures. A poster picture with no text is fine too." },
           { t: "Choose the dates", d: "From is the first day guests see it. Until is the last day. Leave Until empty to keep it up until you hide it." },
           { t: "Preview, then publish", d: "Click 👁 Preview to see what guests will see, then Publish to website. It is live straight away." },
-          { t: "Change or remove it", d: "Under Your announcements, use Edit to correct text or photos, Hide to take it down for now, or Delete to remove it for good." }
+          { t: "Change or remove it", d: "Under Your announcements, use Edit to correct text or photos, Hide to take it down for now, or Delete to remove it for good. When you change the text, the other languages are updated to match unless you untick that box." }
         ],
         tips: ["The notice disappears by itself after the Until date.", "On the website, guests can close the pop-up and reopen it from the 📢 button at the bottom-left."],
         warn: "This is the public website. Messages → Announcements is different: that one is only for the staff."
@@ -154,7 +154,7 @@ window.JPARK_HELP = (function () {
           { t: "Inbox", d: "Messages colleagues have sent you. Click one to read it." },
           { t: "Write one", d: "Click ✏️ Compose, start typing a name in the To box, add a subject, write the message and press Send." },
           { t: "Reply, Forward, Star", d: "Reply answers the sender, Forward passes it on, and ⭐ Star keeps it in the Starred folder so you can find it again." },
-          { t: "Announcements", d: "📢 Notices from administrators to the whole team. Read these at the start of every shift." },
+          { t: "Announcements", d: "📢 Notices from administrators to the whole team. Read these at the start of every shift. If you posted one (or you are an administrator), open it to Edit it or Delete for everyone. Plain Delete only removes it from your own list." },
           { t: "Guest Booking", d: "🛎️ Every new reservation lands here — see the next section." },
           { t: "Trash", d: "🗑️ Deleted messages are kept for 30 days, then removed for good. Restore puts one back." },
           { t: "Report a message", d: "If a message is inappropriate, click Report and an administrator will see it." }
@@ -438,7 +438,7 @@ window.JPARK_HELP = (function () {
           { t: "ใส่รูป", d: "กด 📷 เพิ่มรูป เลือกได้สูงสุด 6 รูป จะลงรูปประกาศอย่างเดียวโดยไม่มีข้อความก็ได้" },
           { t: "เลือกวันที่", d: "“ตั้งแต่” คือวันแรกที่ลูกค้าเห็น “ถึง” คือวันสุดท้าย ถ้าเว้น “ถึง” ว่างไว้ ประกาศจะอยู่จนกว่าจะกดซ่อน" },
           { t: "ดูตัวอย่างแล้วเผยแพร่", d: "กด 👁 ดูตัวอย่าง เพื่อดูว่าลูกค้าจะเห็นอย่างไร แล้วกด เผยแพร่ขึ้นเว็บไซต์ ประกาศขึ้นทันที" },
-          { t: "แก้ไขหรือเอาออก", d: "ที่ “ประกาศทั้งหมด” กด แก้ไข เพื่อแก้ข้อความหรือรูป กด ซ่อน เพื่อเอาลงชั่วคราว หรือกด ลบ เพื่อลบถาวร" }
+          { t: "แก้ไขหรือเอาออก", d: "ที่ “ประกาศทั้งหมด” กด แก้ไข เพื่อแก้ข้อความหรือรูป กด ซ่อน เพื่อเอาลงชั่วคราว หรือกด ลบ เพื่อลบถาวร เมื่อแก้ข้อความ ภาษาอื่นจะอัปเดตตาม เว้นแต่จะเอาติ๊กออก" }
         ],
         tips: ["เมื่อพ้นวันที่ “ถึง” ประกาศจะหายไปเอง", "บนเว็บไซต์ ลูกค้าปิดหน้าต่างได้ และเปิดดูใหม่ได้จากปุ่ม 📢 มุมซ้ายล่าง"],
         warn: "หน้านี้คือเว็บไซต์ที่ลูกค้าเห็น ส่วน ข้อความ → ประกาศ เป็นคนละอย่าง ใช้สื่อสารภายในทีมเท่านั้น"
@@ -450,7 +450,7 @@ window.JPARK_HELP = (function () {
           { t: "กล่องข้อความ", d: "ข้อความที่เพื่อนร่วมงานส่งถึงคุณ กดเพื่ออ่าน" },
           { t: "เขียนข้อความ", d: "กด ✏️ “เขียนข้อความ” เริ่มพิมพ์ชื่อผู้รับในช่อง “ถึง” ใส่หัวเรื่อง เขียนเนื้อความ แล้วกดส่ง" },
           { t: "ตอบกลับ ส่งต่อ ติดดาว", d: "“ตอบกลับ” ตอบคนส่ง “ส่งต่อ” ส่งให้คนอื่น และ ⭐ “ติดดาว” เก็บไว้ในโฟลเดอร์ติดดาวเพื่อกลับมาหาง่าย" },
-          { t: "ประกาศ", d: "📢 ประกาศจากผู้ดูแลระบบถึงทีมงานทุกคน อ่านทุกครั้งเมื่อเริ่มกะ" },
+          { t: "ประกาศ", d: "📢 ประกาศจากผู้ดูแลระบบถึงทีมงานทุกคน อ่านทุกครั้งเมื่อเริ่มกะ ถ้าคุณเป็นคนโพสต์ (หรือเป็นผู้ดูแลระบบ) เปิดประกาศแล้วกด แก้ไข หรือ ลบสำหรับทุกคน ได้ ส่วนปุ่ม ลบ เฉย ๆ เอาออกจากรายการของคุณคนเดียว" },
           { t: "การจองของผู้เข้าพัก", d: "🛎️ การจองใหม่ทุกรายการจะมาที่นี่ ดูรายละเอียดในหัวข้อถัดไป" },
           { t: "ถังขยะ", d: "🗑️ ข้อความที่ลบจะเก็บไว้ 30 วันแล้วลบถาวร กด “กู้คืน” เพื่อเอากลับมา" },
           { t: "รายงานข้อความ", d: "ถ้าเจอข้อความไม่เหมาะสม กด “รายงาน” ผู้ดูแลระบบจะเห็น" }
@@ -734,7 +734,7 @@ window.JPARK_HELP = (function () {
           { t: "写真を追加", d: "📷 写真を追加 から最大6枚選べます。ポスター画像だけでもかまいません。" },
           { t: "期間を選ぶ", d: "開始日から表示され、終了日が最後の日です。終了日が空欄なら非表示にするまで掲載されます。" },
           { t: "プレビューして公開", d: "👁 プレビュー で確認し、サイトに公開 を押すとすぐに反映されます。" },
-          { t: "修正・取り下げ", d: "お知らせ一覧の 編集 で修正、非表示 で一時的に取り下げ、削除 で完全に消します。" }
+          { t: "修正・取り下げ", d: "お知らせ一覧の 編集 で修正、非表示 で一時的に取り下げ、削除 で完全に消します。本文を直すと、チェックを外さない限り他の言語も合わせて更新されます。" }
         ],
         tips: ["終了日を過ぎると自動的に表示されなくなります。", "お客様はポップアップを閉じても、左下の 📢 ボタンから再表示できます。"],
         warn: "これはお客様向けサイトです。メッセージ → お知らせ はスタッフ専用で、別のものです。"
@@ -746,7 +746,7 @@ window.JPARK_HELP = (function () {
           { t: "受信トレイ", d: "同僚から届いたメッセージです。押すと本文が開きます。" },
           { t: "新しく書く", d: "✏️「作成」を押し、宛先欄に名前を入力、件名と本文を書いて送信します。" },
           { t: "返信・転送・スター", d: "「返信」は差出人へ、「転送」は他の人へ。⭐「スター」を付けるとスター付きフォルダに残り、あとで探しやすくなります。" },
-          { t: "お知らせ", d: "📢 管理者から全員へのお知らせです。勤務開始時に必ず確認してください。" },
+          { t: "お知らせ", d: "📢 管理者から全員へのお知らせです。勤務開始時に必ず確認してください。投稿した本人か管理者は、開いて「編集」や「全員から削除」ができます。「削除」は自分の一覧から消すだけです。" },
           { t: "予約", d: "🛎️ 新しい予約はすべてここに届きます。詳しくは次の項目をご覧ください。" },
           { t: "ゴミ箱", d: "🗑️ 削除したメッセージは30日間保管され、その後完全に削除されます。「復元」で戻せます。" },
           { t: "報告する", d: "不適切なメッセージがあれば「報告」を押すと管理者に通知されます。" }
@@ -1030,7 +1030,7 @@ window.JPARK_HELP = (function () {
           { t: "添加照片", d: "点击 📷 添加照片，最多6张。只放一张海报图片也可以。" },
           { t: "选择日期", d: "开始日期起客人可见，结束日期是最后一天。结束日期留空则一直显示到您隐藏为止。" },
           { t: "预览后发布", d: "点击 👁 预览 确认效果，再点 发布到网站，立即生效。" },
-          { t: "修改或下架", d: "在“全部公告”里：编辑 修改文字或照片，隐藏 暂时下架，删除 彻底移除。" }
+          { t: "修改或下架", d: "在“全部公告”里：编辑 修改文字或照片，隐藏 暂时下架，删除 彻底移除。修改文字时，其他语言会一起更新，除非您取消勾选。" }
         ],
         tips: ["过了结束日期，公告会自动消失。", "客人关掉弹窗后，可以点左下角的 📢 按钮重新查看。"],
         warn: "这是对外网站。消息 → 公告 是另一回事，只给员工看。"
@@ -1042,7 +1042,7 @@ window.JPARK_HELP = (function () {
           { t: "收件箱", d: "同事发给你的消息，点开即可阅读。" },
           { t: "写一封", d: "点 ✏️“写邮件”，在收件人栏输入名字，填主题，写正文，点发送。" },
           { t: "回复 / 转发 / 星标", d: "“回复”回给发件人，“转发”发给别人，⭐“星标”会留在星标夹里，方便以后再找。" },
-          { t: "公告", d: "📢 管理员发给全体的通知。每次上班先看这里。" },
+          { t: "公告", d: "📢 管理员发给全体的通知。每次上班先看这里。发布人或管理员打开后可以“编辑”或“为所有人删除”；普通的“删除”只从您自己的列表移除。" },
           { t: "宾客预订", d: "🛎️ 所有新预订都到这里，详见下一节。" },
           { t: "回收站", d: "🗑️ 删除的消息保留 30 天后彻底清除。点“恢复”可以取回。" },
           { t: "举报消息", d: "遇到不合适的内容，点“举报”，管理员会看到。" }
@@ -1326,7 +1326,7 @@ window.JPARK_HELP = (function () {
           { t: "新增照片", d: "點選 📷 新增照片，最多6張。只放一張海報圖片也可以。" },
           { t: "選擇日期", d: "開始日期起客人可見，結束日期是最後一天。結束日期留空則一直顯示到您隱藏為止。" },
           { t: "預覽後發布", d: "點選 👁 預覽 確認效果，再點 發布到網站，立即生效。" },
-          { t: "修改或下架", d: "在「全部公告」裡：編輯 修改文字或照片，隱藏 暫時下架，刪除 徹底移除。" }
+          { t: "修改或下架", d: "在「全部公告」裡：編輯 修改文字或照片，隱藏 暫時下架，刪除 徹底移除。修改文字時，其他語言會一併更新，除非您取消勾選。" }
         ],
         tips: ["過了結束日期，公告會自動消失。", "客人關掉彈出視窗後，可以點左下角的 📢 按鈕重新查看。"],
         warn: "這是對外網站。訊息 → 公告 是另一回事，只給員工看。"
@@ -1338,7 +1338,7 @@ window.JPARK_HELP = (function () {
           { t: "收件匣", d: "同事寄給你的訊息，點開就能閱讀。" },
           { t: "寫一封", d: "點 ✏️「撰寫」，在收件者欄輸入名字，填主旨，寫內文，按送出。" },
           { t: "回覆 / 轉寄 / 星號", d: "「回覆」回給寄件者，「轉寄」寄給別人，⭐「加星號」會留在「已加星號」資料夾，方便之後再找。" },
-          { t: "公告", d: "📢 管理員發給全體的通知。每次上班先看這裡。" },
+          { t: "公告", d: "📢 管理員發給全體的通知。每次上班先看這裡。發布人或管理員開啟後可以「編輯」或「為所有人刪除」；一般的「刪除」只從您自己的清單移除。" },
           { t: "賓客預訂", d: "🛎️ 所有新訂房都到這裡，詳見下一節。" },
           { t: "垃圾桶", d: "🗑️ 刪除的訊息保留 30 天後徹底清除。點「還原」可以取回。" },
           { t: "檢舉訊息", d: "遇到不合適的內容，點「檢舉」，管理員就會看到。" }

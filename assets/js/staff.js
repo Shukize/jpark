@@ -3577,7 +3577,10 @@
              "</button>" +
              (canReport ? '<button class="mda-action-btn mda-report-btn' + (alreadyReported ? " reported" : "") + '" id="mdaReport">' +
                (alreadyReported ? "⚠ " + esc(t("msg.report.already")) : "⚑ " + esc(t("msg.report"))) + "</button>" : "") +
-             '<button class="mda-action-btn mda-delete-btn" id="mdaDelete">🗑 ' + esc(t("msg.delete")) + "</button>")) +
+             '<button class="mda-action-btn mda-delete-btn" id="mdaDelete">🗑 ' + esc(t("msg.delete")) + "</button>" +
+             (!canManageAnnouncement(m) ? "" :
+               '<button class="mda-action-btn" id="mdaEditAnn">✎ ' + esc(t("msg.edit")) + "</button>" +
+               '<button class="mda-action-btn mda-delete-btn" id="mdaDeleteAll">🗑 ' + esc(t("msg.deleteAll")) + "</button>"))) +
       "</div>";
 
     // Subject + body: show original immediately, then auto-translate to the
@@ -3633,6 +3636,11 @@
         }
       });
     }
+
+    const editAnnBtn = detailArea.querySelector("#mdaEditAnn");
+    if (editAnnBtn) editAnnBtn.addEventListener("click", () => openEditAnnouncement(m));
+    const deleteAllBtn = detailArea.querySelector("#mdaDeleteAll");
+    if (deleteAllBtn) deleteAllBtn.addEventListener("click", () => deleteAnnouncement(m));
 
     const restoreBtn = detailArea.querySelector("#mdaRestore");
     if (restoreBtn) {
@@ -6369,7 +6377,55 @@
   }
 
   /* ====================  COMPOSE  ==================== */
+  // Set while the compose window is correcting an announcement already sent.
+  let msgEditId = null;
+  function paintComposeMode() {
+    const title = document.querySelector("#msgComposeModal .mch-title");
+    const send = document.querySelector("#msgSendBtn span:not(.msb-ico)");
+    const row = document.getElementById("msgToRow");
+    if (title) title.textContent = t(msgEditId ? "msg.edit.title" : "staff.compose.title");
+    if (send) send.textContent = t(msgEditId ? "msg.edit.save" : "staff.compose.send");
+    if (row) row.style.display = msgEditId ? "none" : ""; // it stays addressed to everyone
+    const limit = document.getElementById("msgToLimit");
+    if (limit) limit.style.display = msgEditId ? "none" : "";
+  }
+  function openEditAnnouncement(m) {
+    openCompose({ subject: m.subject || "", body: m.body || "" });
+    msgEditId = m.id;
+    paintComposeMode();
+    document.getElementById("msgBodyInput").focus();
+  }
+  // Its sender, or an administrator. Rows that never reached the server (the
+  // built-in welcome note, offline sends) exist on this device only.
+  function canManageAnnouncement(m) {
+    return m.to === "all" && typeof m.id === "string" && m.id.indexOf("srv_") === 0
+      && (isAdmin() || m.fromId === session.id);
+  }
+  async function deleteAnnouncement(m) {
+    if (!confirm(t("msg.deleteAll.confirm"))) return;
+    const res = await J.api.del("/api/messages/" + m.id.slice(4));
+    if (!res || res.error) { U.toast(t("msg.edit.failed") + " " + ((res && res.error) || ""), "error"); return; }
+    msgView = msgPrevView;
+    msgDetailId = null;
+    S.remove("messages", m.id);
+    renderMessages();
+    updateBadges();
+    U.toast(t("msg.deleteAll.done"), "success");
+  }
+  async function saveAnnouncementEdit(subject, body) {
+    const id = msgEditId;
+    const res = await J.api.patch("/api/messages/" + id.slice(4), { subject, body, lang: I.getLang() });
+    if (!res || res.error) { U.toast(t("msg.edit.failed") + " " + ((res && res.error) || ""), "error"); return; }
+    closeCompose();
+    const fresh = _mapServerMsg(res);
+    S.write("messages", S.list("messages").map((x) => (x.id === id ? Object.assign({}, x, fresh) : x)));
+    if (panel === "messages") renderMessages();
+    U.toast(t("msg.edit.saved"), "success");
+  }
+
   function openCompose(opts) {
+    msgEditId = null;
+    paintComposeMode();
     msgToRecipients = (opts && opts.to) ? opts.to : [];
     msgToAllSelected = false;
     const modal = document.getElementById("msgComposeModal");
@@ -6574,6 +6630,11 @@
   async function sendMessage() {
     const subject = document.getElementById("msgSubjectInput").value.trim();
     const body = document.getElementById("msgBodyInput").value.trim();
+    if (msgEditId) {
+      if (!subject) { U.toast("Please add a subject.", "error"); return; }
+      if (!body) { U.toast("Please write a message.", "error"); return; }
+      return saveAnnouncementEdit(subject, body);
+    }
     if (!msgToAllSelected && msgToRecipients.length === 0) {
       U.toast("Please add at least one recipient.", "error"); return;
     }

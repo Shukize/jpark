@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const changeClock = require('../lib/changeClock');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { requireAuth } = require('../middleware/auth');
 const router = express.Router();
 
 // The set of messages one signed-in user may read. userId comes from the bearer
@@ -150,9 +150,42 @@ router.patch('/:id/report', requireAuth, async (req, res) => {
 });
 
 // DELETE /api/messages/:id  (admin only)
-router.delete('/:id', requireAdmin, async (req, res) => {
+// Staff announcements (to_all) can be corrected or withdrawn by whoever posted
+// them, or by an administrator. Both checks are in the WHERE clause, so there is
+// no gap between "may they?" and the write.
+router.patch('/:id', requireAuth, async (req, res) => {
+  const { subject, body, lang } = req.body || {};
+  if (!String(subject || '').trim() || !String(body || '').trim()) {
+    return res.status(400).json({ error: 'subject and body required' });
+  }
+  const userId = req.user.id;
   try {
-    await db.query('DELETE FROM messages WHERE id = $1', [req.params.id]);
+    // read_by is reset so a corrected notice shows as unread again.
+    const { rows } = await db.query(
+      `UPDATE messages SET subject = $1, body = $2, lang = $3, read_by = ARRAY[$4]::text[]
+        WHERE id = $5 AND to_all = TRUE AND (from_id = $4 OR $6::boolean)
+       RETURNING *`,
+      [String(subject).trim(), String(body).trim(), lang || null, userId,
+        req.params.id, req.user.perms.includes('admin')]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Announcement not found' });
+    res.json(rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// An administrator may delete any message; anyone else only their own announcement.
+router.delete('/:id', requireAuth, async (req, res) => {
+  try {
+    const { rows } = await db.query(
+      `DELETE FROM messages
+        WHERE id = $1 AND ($3::boolean OR (from_id = $2 AND to_all = TRUE))
+       RETURNING id`,
+      [req.params.id, req.user.id, req.user.perms.includes('admin')]
+    );
+    if (!rows.length) return res.status(404).json({ error: 'Message not found' });
     res.json({ deleted: true });
   } catch (err) {
     console.error(err);
