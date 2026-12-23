@@ -67,11 +67,30 @@ test('unknown languages are dropped; popup and active default on', () => {
 
 (async () => {
   const seeded = [];
-  await require('./lib/seedAnnouncements')({ query: async (sql, params) => { seeded.push({ sql, params }); } });
+  const seed = require('./lib/seedAnnouncements');
+  await seed({ query: async (sql, params) => { seeded.push({ sql, params }); return { rows: [] }; } });
   test('the seeded pool notice carries all five languages and is never re-created', () => {
     assert.ok(/ON CONFLICT \(id\) DO NOTHING/.test(seeded[0].sql));
     const c = JSON.parse(seeded[0].params[1]);
     for (const l of A.LANGS) assert.ok(c.texts[l] && c.texts[l].title && c.texts[l].body, l);
+  });
+  test('the first wording of the pool notice is corrected once, staff edits are not', () => {
+    const before = JSON.parse(seeded[0].params[1]);
+    for (const l of A.LANGS) {
+      const lines = before.texts[l].body.split('\n');
+      lines[1] = seed.REPLACED[l];
+      before.texts[l].body = lines.join('\n');
+    }
+    before.texts.en.title = 'Title a staff member changed';
+    before.texts.ja.body = 'Rewritten by staff';
+    const after = seed.correct(before);
+    assert.strictEqual(after.texts.th.body, seed.texts.th.body);
+    assert.strictEqual(after.texts['zh-Hant'].body, seed.texts['zh-Hant'].body);
+    assert.ok(after.texts.en.body.includes('basic first aid only'));
+    assert.strictEqual(after.texts.en.title, 'Title a staff member changed');
+    assert.strictEqual(after.texts.ja.body, 'Rewritten by staff');
+    assert.strictEqual(seed.correct(after), null);
+    assert.strictEqual(seed.correct(JSON.parse(seeded[0].params[1])), null);
   });
   console.log(passed + ' passed' + (process.exitCode ? ', SOME FAILED' : ''));
 })();
