@@ -71,7 +71,7 @@ window.JPARK_HELP = (function () {
         id: "tour", ico: "🧭", title: "Your dashboard at a glance",
         intro: "One screen with a menu down the left. Click a menu item to change page — nothing is lost when you switch.",
         steps: [
-          { t: "The left menu", d: "🛎️ Requests, 💬 Live Chat, ✉️ Messages and 🪪 Team Status. Administrators also see Site Editor, Staff, Maintenance and Account Logs." },
+          { t: "The left menu", d: "🛎️ Requests, 💬 Live Chat, 📢 Website Announcements, ✉️ Messages and 🪪 Team Status. Administrators also see Site Editor, Staff, Maintenance and Account Logs." },
           { t: "The gold numbers", d: "A number beside a menu item means work still open: unfinished guest requests, your unread chats, unread mail and new bookings." },
           { t: "The flashing !", d: "A blinking ! beside Requests means a guest request nobody has read yet. It stops once you open the Requests page and look at it for a few seconds." },
           { t: "The chime", d: "A short sound plays for every new request, new chat message and new booking. If nobody picks it up, it chimes again every couple of minutes." },
@@ -131,6 +131,21 @@ window.JPARK_HELP = (function () {
           { t: "Filter", d: "All / Guests / Visitors, so you can answer real guests first." }
         ],
         tips: ["Replying to a chat nobody owns automatically connects it to you."]
+      },
+      {
+        id: "announce", ico: "📢", title: "Website announcements",
+        intro: "Put a notice on the public website, such as pool maintenance or a holiday closure. Guests see it as a pop-up, with your photos. Every staff member can do this.",
+        steps: [
+          { t: "Open the page", d: "Click 📢 Website Announcements in the left menu." },
+          { t: "Write the message", d: "Type a short title, then type or paste the message in your own language. The other languages are translated for you when you publish." },
+          { t: "Already in several languages?", d: "If your text already has Thai, English, Japanese and Chinese together (for example copied from Facebook), tick “My message already contains all the languages”. It is then shown exactly as typed." },
+          { t: "Add photos", d: "Click 📷 Add photos and choose up to 6 pictures. A poster picture with no text is fine too." },
+          { t: "Choose the dates", d: "From is the first day guests see it. Until is the last day. Leave Until empty to keep it up until you hide it." },
+          { t: "Preview, then publish", d: "Click 👁 Preview to see what guests will see, then Publish to website. It is live straight away." },
+          { t: "Change or remove it", d: "Under Your announcements, use Edit to correct text or photos, Hide to take it down for now, or Delete to remove it for good." }
+        ],
+        tips: ["The notice disappears by itself after the Until date.", "On the website, guests can close the pop-up and reopen it from the 📢 button at the bottom-left."],
+        warn: "This is the public website. Messages → Announcements is different: that one is only for the staff."
       },
       {
         id: "messages", ico: "✉️", title: "Messages (internal mail)",
@@ -235,7 +250,7 @@ window.JPARK_HELP = (function () {
           { t: "Photos & videos", d: "Open a section to add, replace, reorder or remove photos. Upload from the computer (under 4 MB) or paste a link. The first photo is that section's cover." },
           { t: "Colours", d: "Pick new brand colours and the whole site restyles instantly. Reset colours puts them back." },
           { t: "Live Chat", d: "The Live Chat tab controls what the website's chat assistant tells guests. Reword any answer, change the times or details inside it, choose which words trigger it, turn answers on or off, or add a brand-new answer — then click Save Live Chat. Type once in your language and it is translated into the other four, and it reaches every guest device right away." },
-          { t: "Sections", d: "Tick sections on or off to show or hide them, post an announcement banner across the top of the site, and switch room types or day-use buildings off while they're unavailable." },
+          { t: "Sections", d: "Tick sections on or off to show or hide them, and switch room types or day-use buildings off while they're unavailable." },
           { t: "How many rooms", d: "In the Sections tab, set how many rooms of each type can be booked for the same night. Each row also shows how many are still free tonight. Single and Twin share one number — they are the same rooms with a different bed set-up." },
           { t: "You never count by hand", d: "You only set the total. A booking takes a room off the nights it covers, and it comes back the moment the stay ends or the booking is cancelled. Set the count to 0 to stop selling a type without hiding it." },
           { t: "Previous edits", d: "Every change to the site, with who made it and when. Newest first." },
@@ -352,7 +367,7 @@ window.JPARK_HELP = (function () {
         id: "tour", ico: "🧭", title: "แนะนำหน้าจอหลัก",
         intro: "หน้าจอเดียว มีเมนูอยู่ทางซ้าย กดเมนูเพื่อสลับหน้า สลับไปมาได้เลย ข้อมูลไม่หาย",
         steps: [
-          { t: "เมนูทางซ้าย", d: "🛎️ คำขอจากผู้เข้าพัก, 💬 แชทสด, ✉️ ข้อความ และ 🪪 สถานะทีมงาน ผู้ดูแลระบบจะเห็นเพิ่มอีกคือ แก้ไขเว็บไซต์ พนักงาน โหมดปิดปรับปรุง และบันทึกการเข้าใช้งาน" },
+          { t: "เมนูทางซ้าย", d: "🛎️ คำขอจากผู้เข้าพัก, 💬 แชทสด, 📢 ประกาศหน้าเว็บ, ✉️ ข้อความ และ 🪪 สถานะทีมงาน ผู้ดูแลระบบจะเห็นเพิ่มอีกคือ แก้ไขเว็บไซต์ พนักงาน โหมดปิดปรับปรุง และบันทึกการเข้าใช้งาน" },
           { t: "ตัวเลขสีทอง", d: "ตัวเลขข้างเมนูคือ “งานที่ยังค้าง” เช่น คำขอที่ยังไม่เสร็จ แชทที่คุณยังไม่อ่าน จดหมายที่ยังไม่เปิด และการจองใหม่" },
           { t: "เครื่องหมาย ! ที่กะพริบ", d: "! กะพริบข้างเมนูคำขอ แปลว่ามีคำขอที่ยังไม่มีใครเปิดอ่าน จะหยุดกะพริบเมื่อคุณเปิดหน้าคำขอค้างไว้สักครู่" },
           { t: "เสียงเตือน", d: "จะมีเสียงสั้น ๆ ทุกครั้งที่มีคำขอใหม่ ข้อความแชทใหม่ หรือการจองใหม่ ถ้ายังไม่มีใครรับงาน ระบบจะเตือนซ้ำทุก ๆ สองสามนาที" },
@@ -412,6 +427,21 @@ window.JPARK_HELP = (function () {
           { t: "กรองรายชื่อ", d: "ทั้งหมด / ผู้เข้าพัก / ผู้เยี่ยมชม จะได้ตอบผู้เข้าพักจริงก่อน" }
         ],
         tips: ["ถ้าคุณตอบแชทที่ยังไม่มีเจ้าของ ระบบจะเชื่อมต่อแชทนั้นให้คุณเองอัตโนมัติ"]
+      },
+      {
+        id: "announce", ico: "📢", title: "ประกาศหน้าเว็บ",
+        intro: "ลงประกาศบนเว็บไซต์ที่ลูกค้าเห็น เช่น ซ่อมสระว่ายน้ำหรือปิดบริการช่วงวันหยุด ลูกค้าจะเห็นเป็นหน้าต่างเด้งขึ้นมาพร้อมรูป พนักงานทุกคนทำได้",
+        steps: [
+          { t: "เปิดหน้านี้", d: "กด 📢 ประกาศหน้าเว็บ ที่เมนูด้านซ้าย" },
+          { t: "เขียนข้อความ", d: "พิมพ์หัวข้อสั้น ๆ แล้วพิมพ์หรือวางข้อความเป็นภาษาของคุณ ภาษาอื่นระบบจะแปลให้ตอนกดเผยแพร่" },
+          { t: "มีหลายภาษาอยู่แล้ว?", d: "ถ้าข้อความมีไทย อังกฤษ ญี่ปุ่น จีน รวมกันอยู่แล้ว (เช่น คัดลอกจาก Facebook) ให้ติ๊ก “ข้อความมีครบทุกภาษาแล้ว” ระบบจะแสดงตามที่พิมพ์" },
+          { t: "ใส่รูป", d: "กด 📷 เพิ่มรูป เลือกได้สูงสุด 6 รูป จะลงรูปประกาศอย่างเดียวโดยไม่มีข้อความก็ได้" },
+          { t: "เลือกวันที่", d: "“ตั้งแต่” คือวันแรกที่ลูกค้าเห็น “ถึง” คือวันสุดท้าย ถ้าเว้น “ถึง” ว่างไว้ ประกาศจะอยู่จนกว่าจะกดซ่อน" },
+          { t: "ดูตัวอย่างแล้วเผยแพร่", d: "กด 👁 ดูตัวอย่าง เพื่อดูว่าลูกค้าจะเห็นอย่างไร แล้วกด เผยแพร่ขึ้นเว็บไซต์ ประกาศขึ้นทันที" },
+          { t: "แก้ไขหรือเอาออก", d: "ที่ “ประกาศทั้งหมด” กด แก้ไข เพื่อแก้ข้อความหรือรูป กด ซ่อน เพื่อเอาลงชั่วคราว หรือกด ลบ เพื่อลบถาวร" }
+        ],
+        tips: ["เมื่อพ้นวันที่ “ถึง” ประกาศจะหายไปเอง", "บนเว็บไซต์ ลูกค้าปิดหน้าต่างได้ และเปิดดูใหม่ได้จากปุ่ม 📢 มุมซ้ายล่าง"],
+        warn: "หน้านี้คือเว็บไซต์ที่ลูกค้าเห็น ส่วน ข้อความ → ประกาศ เป็นคนละอย่าง ใช้สื่อสารภายในทีมเท่านั้น"
       },
       {
         id: "messages", ico: "✉️", title: "ข้อความ (จดหมายภายใน)",
@@ -516,7 +546,7 @@ window.JPARK_HELP = (function () {
           { t: "รูปภาพและวิดีโอ", d: "เปิดแต่ละหมวดเพื่อเพิ่ม เปลี่ยน สลับลำดับ หรือลบรูป อัปโหลดจากเครื่อง (ไม่เกิน 4 MB) หรือวางลิงก์ก็ได้ รูปแรกจะเป็นรูปหน้าปกของหมวดนั้น" },
           { t: "สี", d: "เลือกสีประจำแบรนด์ใหม่ ทั้งเว็บไซต์จะเปลี่ยนทันที กด “รีเซ็ตสี” เพื่อย้อนกลับ" },
           { t: "แชทสด", d: "แท็บแชทสดควบคุมสิ่งที่ผู้ช่วยแชทของเว็บไซต์บอกผู้เข้าพัก แก้ถ้อยคำคำตอบใด ๆ เปลี่ยนเวลาหรือรายละเอียดในคำตอบ เลือกคำที่ใช้กระตุ้น เปิด-ปิดคำตอบ หรือเพิ่มคำตอบใหม่ แล้วกด “บันทึกแชทสด” พิมพ์ครั้งเดียวในภาษาของคุณ ระบบจะแปลเป็นอีกสี่ภาษา และไปถึงอุปกรณ์ของผู้เข้าพักทุกเครื่องทันที" },
-          { t: "ส่วนต่าง ๆ ของเว็บไซต์", d: "ติ๊กเปิด-ปิดเพื่อซ่อนหรือแสดงแต่ละส่วน ตั้งแบนเนอร์ประกาศไว้ด้านบนเว็บไซต์ และปิดประเภทห้อง (การเปิด-ปิดห้องพัก) หรืออาคารเดย์ยูส (การเปิด-ปิดเดย์ยูส) ที่ไม่ว่างชั่วคราวได้" },
+          { t: "ส่วนต่าง ๆ ของเว็บไซต์", d: "ติ๊กเปิด-ปิดเพื่อซ่อนหรือแสดงแต่ละส่วน และปิดประเภทห้อง (การเปิด-ปิดห้องพัก) หรืออาคารเดย์ยูส (การเปิด-ปิดเดย์ยูส) ที่ไม่ว่างชั่วคราวได้" },
           { t: "จำนวนห้องพัก", d: "ในแท็บส่วนต่าง ๆ ของเว็บไซต์ กำหนดว่าห้องแต่ละประเภทจองได้กี่ห้องในคืนเดียวกัน แต่ละแถวจะแสดงด้วยว่าคืนนี้ยังว่างกี่ห้อง ห้องเตียงเดี่ยวและเตียงคู่ใช้จำนวนร่วมกัน เพราะเป็นห้องเดียวกันแต่จัดเตียงต่างกัน" },
           { t: "ไม่ต้องนับเอง", d: "คุณกำหนดแค่จำนวนทั้งหมด เมื่อมีการจอง ห้องจะถูกหักออกจากคืนที่เข้าพัก และกลับมาว่างทันทีที่เข้าพักครบกำหนดหรือมีการยกเลิก ถ้าต้องการหยุดขายห้องประเภทใดโดยไม่ซ่อนออกจากเว็บไซต์ ให้ตั้งจำนวนเป็น 0" },
           { t: "การแก้ไขก่อนหน้า", d: "ดูทุกการเปลี่ยนแปลงของเว็บไซต์ พร้อมชื่อคนแก้และเวลา เรียงจากใหม่สุด" },
@@ -633,7 +663,7 @@ window.JPARK_HELP = (function () {
         id: "tour", ico: "🧭", title: "ダッシュボードの見方",
         intro: "画面は1つ、左にメニューがあります。メニューを押すとページが切り替わります。切り替えても入力内容は消えません。",
         steps: [
-          { t: "左のメニュー", d: "🛎️ リクエスト、💬 ライブチャット、✉️ メッセージ、🪪 チーム状況。管理者にはさらに、サイト編集・スタッフ・メンテナンス・アカウントログが表示されます。" },
+          { t: "左のメニュー", d: "🛎️ リクエスト、💬 ライブチャット、📢 ウェブサイトのお知らせ、✉️ メッセージ、🪪 チーム状況。管理者にはさらに、サイト編集・スタッフ・メンテナンス・アカウントログが表示されます。" },
           { t: "金色の数字", d: "メニュー横の数字は「未処理の件数」です。未完了のリクエスト、未読のチャット、未読のメール・新規予約の数を表します。" },
           { t: "点滅する！マーク", d: "リクエストの横で！が点滅していたら、まだ誰も見ていないリクエストがあります。リクエスト画面を数秒開くと点滅は止まります。" },
           { t: "通知音", d: "新しいリクエスト・チャット・予約があるたびに短い音が鳴ります。誰も対応しない場合は数分おきに鳴り続けます。" },
@@ -693,6 +723,21 @@ window.JPARK_HELP = (function () {
           { t: "絞り込み", d: "「すべて」「宿泊者」「訪問者」で切り替え、実際のお客様から先に対応できます。" }
         ],
         tips: ["担当者がいないチャットに返信すると、そのチャットは自動的にあなたの担当になります。"]
+      },
+      {
+        id: "announce", ico: "📢", title: "ウェブサイトのお知らせ",
+        intro: "プールの工事や休業など、お客様向けサイトにお知らせを掲載します。写真付きのポップアップで表示されます。どのスタッフでも操作できます。",
+        steps: [
+          { t: "ページを開く", d: "左メニューの 📢 ウェブサイトのお知らせ をクリックします。" },
+          { t: "本文を書く", d: "短いタイトルと本文をご自分の言語で入力します。他の言語は公開時に自動翻訳されます。" },
+          { t: "複数の言語が入っている場合", d: "タイ語・英語・日本語・中国語がまとめて書かれた文章（Facebookからのコピーなど）は「本文にすべての言語が入っています」にチェックします。入力どおり表示されます。" },
+          { t: "写真を追加", d: "📷 写真を追加 から最大6枚選べます。ポスター画像だけでもかまいません。" },
+          { t: "期間を選ぶ", d: "開始日から表示され、終了日が最後の日です。終了日が空欄なら非表示にするまで掲載されます。" },
+          { t: "プレビューして公開", d: "👁 プレビュー で確認し、サイトに公開 を押すとすぐに反映されます。" },
+          { t: "修正・取り下げ", d: "お知らせ一覧の 編集 で修正、非表示 で一時的に取り下げ、削除 で完全に消します。" }
+        ],
+        tips: ["終了日を過ぎると自動的に表示されなくなります。", "お客様はポップアップを閉じても、左下の 📢 ボタンから再表示できます。"],
+        warn: "これはお客様向けサイトです。メッセージ → お知らせ はスタッフ専用で、別のものです。"
       },
       {
         id: "messages", ico: "✉️", title: "メッセージ（社内メール）",
@@ -797,7 +842,7 @@ window.JPARK_HELP = (function () {
           { t: "写真・動画", d: "セクションを開いて、写真の追加・差し替え・並べ替え・削除ができます。パソコンからアップロード（4MB未満）するか、リンクを貼り付けます。最初の写真がそのセクションの表紙になります。" },
           { t: "色", d: "ブランドカラーを選ぶと、サイト全体の配色がすぐに変わります。「色をリセット」で元に戻せます。" },
           { t: "ライブチャット", d: "ライブチャットタブは、サイトのチャットアシスタントが宿泊客に伝える内容を管理します。任意の回答を書き換え、回答内の時間や詳細を変更し、呼び出すキーワードを選び、回答のオン・オフを切り替え、新しい回答を追加して「ライブチャットを保存」を押します。ご自分の言語で一度入力すれば残り4言語へ翻訳され、すべての宿泊客の端末にすぐ届きます。" },
-          { t: "セクション", d: "チェックの入切でセクションの表示・非表示を切り替え、サイト上部にお知らせバナーを出し、満室の客室タイプ（客室の掲載可否）やデイユースの棟を一時的に非表示にできます。" },
+          { t: "セクション", d: "チェックの入切でセクションの表示・非表示を切り替え、満室の客室タイプ（客室の掲載可否）やデイユースの棟を一時的に非表示にできます。" },
           { t: "客室数", d: "セクションタブで、各タイプを同じ日に何室まで予約できるかを設定します。各行には今夜の空室数も表示されます。シングルとツインはベッドの配置が違うだけの同じ客室なので、室数は共通です。" },
           { t: "手作業での増減は不要", d: "設定するのは総室数だけです。予約が入るとその日程から1室減り、宿泊が終わるか予約がキャンセルされた時点で戻ります。サイトから隠さずに販売だけ止めたい場合は 0 にしてください。" },
           { t: "編集履歴", d: "サイトへのすべての変更が、変更者と日時つきで新しい順に並びます。" },
@@ -914,7 +959,7 @@ window.JPARK_HELP = (function () {
         id: "tour", ico: "🧭", title: "面板速览",
         intro: "只有一个界面，菜单在左边。点菜单就能换页，来回切换不会丢东西。",
         steps: [
-          { t: "左边的菜单", d: "🛎️ 宾客请求、💬 在线聊天、✉️ 消息、🪪 团队状态。管理员还会看到：网站编辑、员工、维护模式、账户日志。" },
+          { t: "左边的菜单", d: "🛎️ 宾客请求、💬 在线聊天、📢 网站公告、✉️ 消息、🪪 团队状态。管理员还会看到：网站编辑、员工、维护模式、账户日志。" },
           { t: "金色的数字", d: "菜单旁的数字表示“还没处理完的量”：未完成的宾客请求、你未读的聊天、未读的消息和新预订。" },
           { t: "闪烁的感叹号", d: "宾客请求旁边闪 ！，说明有请求还没人看过。打开请求页面停留几秒，它就不闪了。" },
           { t: "提示音", d: "有新请求、新聊天消息、新预订时都会响一声。如果一直没人处理，每隔几分钟会再响一次。" },
@@ -974,6 +1019,21 @@ window.JPARK_HELP = (function () {
           { t: "筛选", d: "全部 / 住客 / 访客，方便优先回复真正的客人。" }
         ],
         tips: ["回复一个还没人接的会话，系统会自动把它分配给你。"]
+      },
+      {
+        id: "announce", ico: "📢", title: "网站公告",
+        intro: "在客人看到的网站上发布通知，例如泳池维修或节假日停业。客人会看到带照片的弹窗。所有员工都可以操作。",
+        steps: [
+          { t: "打开页面", d: "点击左侧菜单的 📢 网站公告。" },
+          { t: "填写内容", d: "用您自己的语言输入简短标题和内容。发布时会自动翻译成其他语言。" },
+          { t: "内容已有多种语言？", d: "如果文字里已经同时有泰文、英文、日文和中文（例如从 Facebook 复制），请勾选“内容已包含所有语言”，将按原样显示。" },
+          { t: "添加照片", d: "点击 📷 添加照片，最多6张。只放一张海报图片也可以。" },
+          { t: "选择日期", d: "开始日期起客人可见，结束日期是最后一天。结束日期留空则一直显示到您隐藏为止。" },
+          { t: "预览后发布", d: "点击 👁 预览 确认效果，再点 发布到网站，立即生效。" },
+          { t: "修改或下架", d: "在“全部公告”里：编辑 修改文字或照片，隐藏 暂时下架，删除 彻底移除。" }
+        ],
+        tips: ["过了结束日期，公告会自动消失。", "客人关掉弹窗后，可以点左下角的 📢 按钮重新查看。"],
+        warn: "这是对外网站。消息 → 公告 是另一回事，只给员工看。"
       },
       {
         id: "messages", ico: "✉️", title: "消息",
@@ -1078,7 +1138,7 @@ window.JPARK_HELP = (function () {
           { t: "图片和视频", d: "打开任意板块即可添加、替换、调整顺序或删除图片。可从电脑上传（小于 4 MB）或粘贴链接。第一张图会作为该板块的封面。" },
           { t: "颜色", d: "选择新的品牌色，整个网站配色立刻更新。“重置颜色”可以还原。" },
           { t: "在线聊天", d: "“在线聊天”标签页控制网站聊天助手对客人所说的内容。改写任意回答，修改其中的时间或细节，选择触发它的词语，开启或关闭回答，或添加全新的回答 — 然后点击“保存在线聊天”。用你的语言输入一次，系统会翻译成另外四种语言，并立即送达每位客人的设备。" },
-          { t: "板块", d: "打勾或取消打勾来显示 / 隐藏板块，在网站顶部发布公告横幅，也可以把暂时不可售的房型或钟点房楼栋关掉。" },
+          { t: "板块", d: "打勾或取消打勾来显示 / 隐藏板块，也可以把暂时不可售的房型或钟点房楼栋关掉。" },
           { t: "房间数量", d: "在板块标签页中，设置每种房型同一晚最多可预订多少间。每一行还会显示今晚还剩多少间。单人床房和双床房共用同一个数量，因为是同一批房间，只是床位布置不同。" },
           { t: "无需手动增减", d: "您只需设置总数。有预订时，该房间从入住的那几晚扣除；住宿结束或预订取消后立即恢复。若想停售某个房型又不从网站隐藏，把数量设为 0 即可。" },
           { t: "历史修改", d: "网站的每一次改动，以及是谁在什么时候改的，最新的在最前面。" },
@@ -1195,7 +1255,7 @@ window.JPARK_HELP = (function () {
         id: "tour", ico: "🧭", title: "面板速覽",
         intro: "只有一個畫面，選單在左邊。點選單就能換頁，來回切換不會弄丟東西。",
         steps: [
-          { t: "左邊的選單", d: "🛎️ 賓客請求、💬 即時聊天、✉️ 訊息、🪪 團隊狀態。管理員還會看到：網站編輯、員工、維護模式、帳戶日誌。" },
+          { t: "左邊的選單", d: "🛎️ 賓客請求、💬 即時聊天、📢 網站公告、✉️ 訊息、🪪 團隊狀態。管理員還會看到：網站編輯、員工、維護模式、帳戶日誌。" },
           { t: "金色的數字", d: "選單旁的數字代表「還沒處理完的量」：未完成的賓客請求、你未讀的聊天、未讀的訊息和新訂房。" },
           { t: "閃爍的驚嘆號", d: "賓客請求旁邊閃 ！，表示有請求還沒人看過。打開請求頁面停留幾秒，它就不閃了。" },
           { t: "提示音", d: "有新請求、新聊天訊息、新訂房時都會響一聲。如果一直沒人處理，每隔幾分鐘會再響一次。" },
@@ -1255,6 +1315,21 @@ window.JPARK_HELP = (function () {
           { t: "篩選", d: "全部 / 住客 / 訪客，方便先回覆真正的賓客。" }
         ],
         tips: ["回覆一個還沒人接手的對話，系統會自動指派給你。"]
+      },
+      {
+        id: "announce", ico: "📢", title: "網站公告",
+        intro: "在客人看到的網站上發布通知，例如泳池維修或假日暫停營業。客人會看到附照片的彈出視窗。所有員工都可以操作。",
+        steps: [
+          { t: "開啟頁面", d: "點選左側選單的 📢 網站公告。" },
+          { t: "填寫內容", d: "用您自己的語言輸入簡短標題和內容。發布時會自動翻譯成其他語言。" },
+          { t: "內容已有多種語言？", d: "如果文字裡已經同時有泰文、英文、日文和中文（例如從 Facebook 複製），請勾選「內容已包含所有語言」，將照原樣顯示。" },
+          { t: "新增照片", d: "點選 📷 新增照片，最多6張。只放一張海報圖片也可以。" },
+          { t: "選擇日期", d: "開始日期起客人可見，結束日期是最後一天。結束日期留空則一直顯示到您隱藏為止。" },
+          { t: "預覽後發布", d: "點選 👁 預覽 確認效果，再點 發布到網站，立即生效。" },
+          { t: "修改或下架", d: "在「全部公告」裡：編輯 修改文字或照片，隱藏 暫時下架，刪除 徹底移除。" }
+        ],
+        tips: ["過了結束日期，公告會自動消失。", "客人關掉彈出視窗後，可以點左下角的 📢 按鈕重新查看。"],
+        warn: "這是對外網站。訊息 → 公告 是另一回事，只給員工看。"
       },
       {
         id: "messages", ico: "✉️", title: "訊息（內部信箱）",
@@ -1359,7 +1434,7 @@ window.JPARK_HELP = (function () {
           { t: "照片與影片", d: "打開任一版塊即可新增、替換、調整順序或移除照片。可從電腦上傳（小於 4 MB）或貼上連結。第一張圖會當作該版塊的封面。" },
           { t: "顏色", d: "選擇新的品牌色，整個網站配色立刻更新。「重設顏色」可以還原。" },
           { t: "線上聊天", d: "「線上聊天」分頁控制網站聊天助手對房客所說的內容。改寫任何回答，修改其中的時間或細節，選擇觸發它的詞語，開啟或關閉回答，或新增全新的回答 — 然後點擊「儲存線上聊天」。用你的語言輸入一次，系統會翻譯成另外四種語言，並立即送達每位房客的裝置。" },
-          { t: "版塊", d: "打勾或取消打勾來顯示 / 隱藏版塊，在網站上方發布公告橫幅，也可以把暫時不可售的房型（房型上架狀態）或鐘點房棟別（鐘點房上架狀態）關掉。" },
+          { t: "版塊", d: "打勾或取消打勾來顯示 / 隱藏版塊，也可以把暫時不可售的房型（房型上架狀態）或鐘點房棟別（鐘點房上架狀態）關掉。" },
           { t: "房間數量", d: "在版塊標籤頁中，設定每種房型同一晚最多可預訂多少間。每一列還會顯示今晚還剩多少間。單人床房和雙床房共用同一個數量，因為是同一批房間，只是床位配置不同。" },
           { t: "無需手動增減", d: "您只需設定總數。有預訂時，該房間從入住的那幾晚扣除；住宿結束或預訂取消後立即恢復。若想停售某個房型又不從網站隱藏，把數量設為 0 即可。" },
           { t: "歷史修改", d: "網站的每一次改動，以及是誰在什麼時候改的，最新的在最前面。" },

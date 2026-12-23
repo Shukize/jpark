@@ -3,32 +3,6 @@
    Builds on the design tokens declared in style.css
    ============================================================ */
 
-/* ---------------- announcement banner ---------------- */
-.ann-banner {
-  background: linear-gradient(90deg, var(--terracotta), var(--gold));
-  color: #fff;
-  font-size: 0.9rem;
-  display: none;
-}
-.ann-banner.show { display: block; }
-.ann-banner .ann-inner {
-  max-width: var(--maxw); margin: 0 auto;
-  padding: 10px clamp(20px, 6vw, 80px);
-  display: flex; align-items: center; gap: 14px;
-}
-.ann-banner .ann-text { flex: 1; }
-.ann-banner .ann-dot {
-  width: 8px; height: 8px; border-radius: 50%; background: #fff; flex: none;
-  animation: annPulse 1.8s ease-in-out infinite;
-}
-@keyframes annPulse { 0%,100% { opacity: .4; } 50% { opacity: 1; } }
-.ann-banner .ann-close {
-  background: rgba(255,255,255,0.2); border: none; color: #fff;
-  width: 26px; height: 26px; border-radius: 50%; cursor: pointer; font-size: 1rem; line-height: 1;
-}
-.ann-banner .ann-close:hover { background: rgba(255,255,255,0.35); }
-body.has-banner .site-header { } /* header stays fixed; banner scrolls above */
-
 /* ---------------- generic field styling ---------------- */
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field label { font-size: 0.78rem; font-weight: 600; letter-spacing: .04em; color: var(--ink-soft); text-transform: uppercase; }
@@ -848,10 +822,7 @@ body.staff-body { background: #eef1ef; }
 #teamRosterSlot .emp-board { max-width: 720px; }
 .editor-card, .team-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; margin-bottom: 20px; max-width: 720px; }
 .editor-card h3, .team-card h3 { font-family: var(--serif); font-size: 1.3rem; color: var(--teal-deep); margin-bottom: 14px; }
-.ann-edit-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
-.ann-edit-row { display: flex; align-items: center; gap: 10px; background: var(--paper); padding: 10px 14px; border-radius: 10px; }
-.ann-edit-row .ae-text { flex: 1; font-size: 0.9rem; }
-.ann-edit-row button, .team-row button { border: none; background: var(--terracotta); color: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 0.78rem; font-weight: 600; }
+.team-row button { border: none; background: var(--terracotta); color: #fff; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 0.78rem; font-weight: 600; }
 .section-toggles { display: flex; flex-direction: column; gap: 8px; }
 .section-toggles label { display: flex; align-items: center; gap: 10px; font-size: 0.92rem; cursor: pointer; text-transform: none; letter-spacing: 0; color: var(--ink); font-weight: 500; }
 .section-toggles input { width: 18px; height: 18px; accent-color: var(--teal); }

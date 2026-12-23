@@ -1,7 +1,7 @@
 /* ============================================================
    J Park Hotel — public-site CMS layer
    Applies admin content overrides (hero text/image, hidden
-   sections) and announcements to the live site, and shows the
+   sections) to the live site, and shows the
    admin quick-edit bar when an administrator is signed in.
    ============================================================ */
 (function () {
@@ -241,24 +241,6 @@
     }, 350);
   }
 
-  /* ---------- announcements banner ---------- */
-  function applyAnnouncements() {
-    const banner = document.getElementById("annBanner");
-    const textEl = document.getElementById("annText");
-    if (!banner || !textEl) return;
-    const active = (S.list("announcements")).filter((a) => a.active !== false);
-    const latest = active.sort((a, b) => b.createdAt - a.createdAt)[0];
-    const dismissed = sessionStorage.getItem("jpark.annDismissed");
-
-    if (latest && dismissed !== latest.id) {
-      textEl.textContent = latest.text;
-      banner.classList.add("show");
-      banner.dataset.annId = latest.id;
-    } else {
-      banner.classList.remove("show");
-    }
-  }
-
   /* ---------- admin quick-edit bar ---------- */
   function applyAdminBar() {
     const bar = document.getElementById("adminBar");
@@ -277,7 +259,7 @@
     }
   }
 
-  function applyAll() { applyContent(); applyAnnouncements(); applyAdminBar(); }
+  function applyAll() { applyContent(); applyAdminBar(); }
 
   /* Adopt whatever the admin has published (assets/js/content-sync.js), so
      edits made on any device — or by another tab — show up here. This used to
@@ -314,16 +296,8 @@
     syncContentFromApi();
     syncAvailabilityFromApi();
 
-    const close = document.getElementById("annClose");
-    if (close) close.addEventListener("click", () => {
-      const banner = document.getElementById("annBanner");
-      if (banner && banner.dataset.annId) sessionStorage.setItem("jpark.annDismissed", banner.dataset.annId);
-      banner.classList.remove("show");
-    });
-
     // live updates from the admin (same browser, other tab)
     S.on("content", applyAllText);
-    S.on("announcements", applyAnnouncements);
     window.addEventListener("storage", (e) => { if (e.key === "jpark.staff") applyAdminBar(); });
 
     // re-apply overrides after each language switch (i18n resets textContent)

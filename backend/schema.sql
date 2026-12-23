@@ -894,3 +894,30 @@ CREATE TABLE IF NOT EXISTS payment_report_log (
 );
 ALTER TABLE payment_report_log ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 ALTER TABLE payment_report_log ADD COLUMN IF NOT EXISTS summary    JSONB;
+
+-- Public website announcements (2026-12-23): text per language + photos + the
+-- dates it shows. Its own tables rather than the site_content.announcements
+-- column: that row is admin-only, full-replace, and read on every page load,
+-- while any staff member posts these and photos are served one by one with a
+-- long browser cache. Deleting is soft (deleted_at) so a seeded notice that
+-- staff removed is not re-created on the next boot.
+CREATE TABLE IF NOT EXISTS site_announcements (
+  id              TEXT PRIMARY KEY,
+  content         JSONB NOT NULL DEFAULT '{}',
+  image_ids       TEXT[] NOT NULL DEFAULT '{}',
+  starts_on       DATE,
+  ends_on         DATE,
+  active          BOOLEAN NOT NULL DEFAULT TRUE,
+  popup           BOOLEAN NOT NULL DEFAULT TRUE,
+  created_by_name TEXT,
+  updated_by_name TEXT,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  deleted_at      TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS announcement_images (
+  id         TEXT PRIMARY KEY,
+  mime       TEXT NOT NULL,
+  data       BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

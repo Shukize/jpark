@@ -266,6 +266,9 @@ async function migrate() {
   await seedMessages();
   console.log('[migrate] messages seeded');
 
+  await require('./lib/seedAnnouncements')(db);
+  console.log('[migrate] announcements seeded');
+
   // restoreFalsePositiveCancellations() is intentionally NOT called on boot.
   // It was a one-time correction for the 2026-07-09 false-positive cancellation
   // bug (since fixed in lib/otaEmailParser.js). The stored `confirmation` is the

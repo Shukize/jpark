@@ -149,6 +149,10 @@
         <span class="ni-label" data-i18n="staff.nav.company">Messages</span>
         <span class="ni-count" id="countMessages"></span>
       </button>
+      <button class="nav-item" data-panel="announce">
+        <span class="ni-ico" aria-hidden="true">📢</span>
+        <span class="ni-label" data-i18n="staff.nav.announce">Website Announcements</span>
+      </button>
       <!-- Front desk only: an administrator gets the same board inside the
            Staff panel instead, where the accounts it describes are managed
            (the board itself is moved there by showDash() in staff.js). -->
@@ -287,6 +291,12 @@
       <div id="empBoardMount"></div>
     </section>
 
+    <!-- website announcements (all staff) — built by assets/js/announce-admin.js -->
+    <section class="dash-panel" id="panel-announce">
+      <h2>Website Announcements</h2>
+      <p class="panel-lede"></p>
+    </section>
+
     <!-- site editor (admin) -->
     <section class="dash-panel" id="panel-site">
       <h2 data-i18n="staff.site.title">Site Editor</h2>
@@ -305,7 +315,7 @@
             <li><b data-i18n="staff.guide.s2t">Edit text in any language</b><span data-i18n="staff.guide.s2b">On the Text tab, choose the language you are editing, then search or browse the grouped sections. Each group shows a small picture of where it appears — click it to open that spot on the live site.</span></li>
             <li><b data-i18n="staff.guide.s3t">Auto-translation</b><span data-i18n="staff.guide.s3b">When you change a piece of text it saves itself and is automatically translated into the other four languages so every language stays in sync. You can still fine-tune any language by hand.</span></li>
             <li><b data-i18n="staff.guide.s4t">Manage photos &amp; videos</b><span data-i18n="staff.guide.s4b">On the Photos &amp; videos tab, open any section to add, replace, reorder, or remove photos and videos. Upload a photo from your computer or paste an image or video link.</span></li>
-            <li><b data-i18n="staff.guide.s5t">Colours &amp; sections</b><span data-i18n="staff.guide.s5b">Recolour the whole site on the Colours tab, and show/hide sections or post an announcement banner on the Sections tab.</span></li>
+            <li><b data-i18n="staff.guide.s5t">Colours &amp; sections</b><span data-i18n="staff.guide.s5b">Recolour the whole site on the Colours tab, and show/hide sections on the Sections tab.</span></li>
             <li><b data-i18n="staff.guide.s6t">See the history</b><span data-i18n="staff.guide.s6b">The Previous edits tab lists every change with who made it and when, so the team can track what has been updated.</span></li>
             <li><b data-i18n="staff.guide.s7t">Rates are live, not cosmetic</b><span data-i18n="staff.guide.s7b">Unlike every other tab, changes on the Rates tab affect real guest charges the moment you click Save — there is no draft step and no "Undo all my edits" safety net for rates.</span></li>
             <li><b data-i18n="staff.guide.s8t">Live Chat answers</b><span data-i18n="staff.guide.s8b">On the Live Chat tab, reword what the chat assistant tells guests, change the times and details inside each answer, pick which words trigger it, or add a new answer of your own. Type once in your language and it is translated into the other four. Click Save Live Chat to publish — it reaches every guest device.</span></li>
@@ -405,12 +415,9 @@
       <!-- LAYOUT TAB -->
       <div class="ed-tabpane" data-edpane="layout">
         <div class="editor-card">
-          <h3 data-i18n="staff.site.ann">Announcements banner</h3>
-          <div class="ann-edit-list" id="annEditList"></div>
-          <form id="annForm" class="company-compose">
-            <input type="text" id="annInput" data-i18n-attr="placeholder:staff.site.annPh" placeholder="Announcement text…" />
-            <button type="submit" class="btn btn-solid" data-i18n="staff.site.annAdd">Add</button>
-          </form>
+          <h3 data-i18n="staff.nav.announce">Website Announcements</h3>
+          <p class="ed-hint" data-i18n="staff.site.annMoved">Announcements now have their own page, with photos, dates and automatic translation.</p>
+          <button type="button" class="btn btn-solid" data-i18n="staff.site.annGo" onclick="document.querySelector('.nav-item[data-panel=announce]').click()">Open Website Announcements</button>
         </div>
         <div class="editor-card">
           <h3 data-i18n="staff.site.sections">Show / hide sections</h3>
@@ -640,14 +647,16 @@
 <script src="assets/js/util.js?v=2026-07-23"></script>
 <script src="assets/js/i18n.js?v=2026-07-23"></script>
 <script src="assets/js/i18n-extra.js?v=2026-08-26"></script>
-<script src="assets/js/i18n-app.js?v=2026-08-28d"></script>
+<script src="assets/js/i18n-app.js?v=2026-12-23"></script>
 <script src="assets/js/translate.js?v=2026-07-27"></script>
 <script src="assets/js/media.js?v=2026-07-31b"></script>
 <script src="assets/js/auth-token.js?v=2026-07-23"></script>
 <script src="assets/js/bookings.js?v=2026-07-23"></script>
 <script src="assets/js/employee-card.js?v=2026-07-23"></script>
+<script src="assets/js/announcements.js?v=2026-12-23"></script>
+<script src="assets/js/announce-admin.js?v=2026-12-23"></script>
 <script src="assets/js/staff.js?v=2026-12-18"></script>
-<script src="assets/js/help-content.js?v=2026-08-28d"></script>
-<script src="assets/js/help.js?v=2026-08-28d"></script>
+<script src="assets/js/help-content.js?v=2026-12-23"></script>
+<script src="assets/js/help.js?v=2026-12-23"></script>
 </body>
 </html>

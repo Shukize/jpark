@@ -36,6 +36,7 @@
   const PANEL_SECTION = {
     requests: "requests",
     chat: "chat",
+    announce: "announce",
     messages: "messages",
     site: "site",
     team: "team",

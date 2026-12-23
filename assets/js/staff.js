@@ -829,6 +829,7 @@
     else if (panel === "chat") renderChat();
     else if (panel === "messages") renderMessages();
     else if (panel === "roster") renderRoster();
+    else if (panel === "announce") { if (J.announceAdmin) J.announceAdmin.render(); }
     else if (panel === "site") renderSite();
     // For an admin the shift board sits at the top of this panel, so it has to
     // be (re)mounted with it — nothing else opens it for them.
@@ -6638,7 +6639,6 @@
     renderColors();
     renderRates();
     renderChatConfig();
-    renderAnnouncements();
     renderSectionToggles();
     renderRoomAvailability();
     renderRoomCounts();
@@ -8113,28 +8113,6 @@
     U.toast(t("staff.chat.saved"), "success");
   }
 
-  /* ---- announcements ---- */
-  function renderAnnouncements() {
-    const annList = document.getElementById("annEditList");
-    if (!annList) return;
-    const anns = S.list("announcements").slice().sort((a, b) => b.createdAt - a.createdAt);
-    if (!anns.length) { annList.innerHTML = '<p class="muted">' + esc(t("staff.site.annEmpty")) + "</p>"; return; }
-    annList.innerHTML = "";
-    anns.forEach((a) => {
-      const row = document.createElement("div");
-      row.className = "ann-edit-row";
-      row.innerHTML = '<span class="ae-text"></span><button type="button"></button>';
-      row.querySelector(".ae-text").textContent = a.text;
-      row.querySelector("button").textContent = t("common.delete");
-      row.querySelector("button").addEventListener("click", () => {
-        S.remove("announcements", a.id);
-        renderAnnouncements();
-        publish();
-      });
-      annList.appendChild(row);
-    });
-  }
-
   /* ---- show / hide sections ---- */
   function renderSectionToggles() {
     const togWrap = document.getElementById("sectionToggles");
@@ -9206,16 +9184,6 @@
     });
     document.getElementById("edResetTheme").addEventListener("click", resetTheme);
     document.getElementById("edResetEdits").addEventListener("click", resetEdits);
-    document.getElementById("annForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const inp = document.getElementById("annInput");
-      const text = inp.value.trim();
-      if (!text) return;
-      S.insert("announcements", { text: text, active: true });
-      inp.value = "";
-      renderAnnouncements();
-      publish();
-    });
     document.getElementById("edResetAll").addEventListener("click", () => {
       // This wipes the local working copy of requests, chats, messages and
       // content. On a live property that is real work, so a single OK click is
@@ -9253,7 +9221,6 @@
     S.on("guestBookings", onBookingsChange);
     S.on("resetRequests", () => { updateBadges(); if (panel === "messages") renderMessages(); });
     S.on("staff", onStaffChange);
-    S.on("announcements", () => { if (panel === "site") renderAnnouncements(); });
     // The editor saves overrides in place (keeps focus/scroll), so we don't
     // re-render the whole panel on every content write.
 
@@ -9279,7 +9246,7 @@
 
     // open requested panel from hash (e.g. staff.html#site)
     const hash = (location.hash || "").replace("#", "");
-    if (["requests", "chat", "messages", "company", "roster", "site", "team"].includes(hash)) {
+    if (["requests", "chat", "messages", "company", "roster", "announce", "site", "team"].includes(hash)) {
       panel = hash === "company" ? "messages" : hash;
     }
 
